@@ -9,6 +9,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install and Sync
+        run: |
+          npm install
+          npx cap sync
       - name: Build APK
         run: |
           cd android
