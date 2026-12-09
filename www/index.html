@@ -1,0 +1,3385 @@
+<!--
+Fresh Food Market - Shop Management System
+Copyright (c) 2026 Panganani Sithole. All rights reserved.
+Licensed for use at selected stores only.
+Copying, reselling, or sharing this file without permission is not allowed.
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="theme-color" content="#1a1a2e">
+    <title>SHOP MANAGER PRO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+		* { box-sizing: border-box; }
+
+		html, body {
+		  width: 100%;
+		  margin: 0;
+		  padding: 0;
+		}
+
+		.header, .topbar, .top-bar {
+		  width: 100% !important;
+		  position: sticky;
+		  top: 0;
+		  left: 0;
+		  z-index: 100;
+		}
+
+		/* This is the correct fix - only the table scrolls, not the whole page */
+		.table-wrap, .card, .container {
+		  width: 100%;
+		  overflow-x: auto;
+		}
+
+		table {
+		  min-width: 700px; /* lets the table scroll inside its box */
+		  width: 100%;
+		  border-collapse: collapse;
+		}
+
+		body {
+			font-family: Arial;
+			margin: 0;
+			background: #f2f2f2;
+		}
+
+		.topbar {
+			background: #1a1a2e;
+			color: white;
+			padding: 14px;
+			display: flex;
+			gap: 10px;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+		/* AUTO-HIDE TOPBAR */
+		.topbar{
+		  position: fixed !important;
+		  top: 0;
+		  left: 0;
+		  right: 0;
+		  z-index: 100 !important;
+		  transition: transform 0.3s ease !important;
+		}
+		.topbar.hide{
+		  transform: translateY(-100%);
+		}
+		body{
+		  padding-top: 70px !important;
+		}
+
+		@media (max-width: 700px){
+
+		  /* TOPBAR: 1 ROW */
+		  .topbar{
+			flex-wrap: nowrap !important;
+			gap: 6px !important;
+			padding: 8px 6px !important;
+			align-items: center !important;
+		  }
+		  .topbar img{
+			width: 28px !important;
+			height: 28px !important;
+			flex-shrink: 0 !important;
+		  }
+		  #topShopName{
+			font-size: 13px !important;
+			white-space: nowrap !important;
+			flex: 1 !important;
+			min-width: 0 !important;
+			overflow: hidden !important;
+			text-overflow: ellipsis !important;
+		  }
+		  #cashierBadge{
+			display: none !important;
+		  }
+		  .menu-btn{
+			padding: 6px 10px !important;
+			font-size: 18px !important;
+			flex-shrink: 0 !important;
+		  }
+		  .topbar .btn-red{
+			font-size: 0 !important;
+			padding: 8px 10px !important;
+			flex-shrink: 0 !important;
+		  }
+		  .topbar .btn-red::after{
+			content: "🔒";
+			font-size: 16px !important;
+		  }
+		  .cart-btn{
+			font-size: 12px !important;
+			padding: 8px 9px !important;
+			white-space: nowrap !important;
+			flex-shrink: 0 !important;
+			margin-left: 0 !important;
+		  }
+		  .cart-btn span{
+			padding: 1px 6px !important;
+		  }
+		  body{
+			padding-top: 56px !important;
+		  }
+		  #dropdownMenu{
+			top: 56px !important;
+			left: 6px !important;
+		  }
+
+		  #page-prod{
+			padding: 12px !important;
+		  }
+		  #page-prod h2{
+			display: block !important;
+			width: 100% !important;
+			margin: 0 0 10px 0 !important;
+			font-size: 26px !important;
+		  }
+		  /* Any div that holds the 4 buttons -> 2x2 grid */
+		  #page-prod > div{
+			display: grid !important;
+			grid-template-columns: 1fr 1fr !important;
+			gap: 8px !important;
+			width: 100% !important;
+		  }
+		  #page-prod > div .btn{
+			width: 100% !important;
+			margin: 0 !important;
+			padding: 11px 4px !important;
+			font-size: 13px !important;
+			text-align: center !important;
+			white-space: nowrap !important;
+			box-sizing: border-box !important;
+		  }
+		  /* Search / barcode / dropdowns full width */
+		  #page-prod input, #page-prod select{
+			width: 100% !important;
+			box-sizing: border-box !important;
+		  }
+		}
+
+		.topbar h2 {
+			margin: 0;
+			color: #ffc107;
+		}
+
+		.menu-btn {
+			background: #007bff;
+			color: white;
+			border: none;
+			font-size: 22px;
+			padding: 8px 14px;
+			border-radius: 8px;
+			cursor: pointer;
+		}
+
+		.cart-btn {
+			background: #28a745;
+			color: white;
+			border: none;
+			padding: 10px 16px;
+			border-radius: 8px;
+			cursor: pointer;
+			font-weight: bold;
+			margin-left: auto;
+		}
+
+		.cart-btn span {
+			background: #ffc107;
+			color: black;
+			padding: 2px 8px;
+			border-radius: 10px;
+		}
+
+		.badge {
+			background: #ffc107;
+			color: black;
+			padding: 6px 12px;
+			border-radius: 20px;
+			font-weight: bold;
+			font-size: 13px;
+		}
+
+		.dropdown {
+		  display: none;
+		  position: absolute;
+		  top: 60px;
+		  left: 20px;
+		  background: white;
+		  width: 260px;
+		  border-radius: 12px;
+		  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+		  z-index: 200;
+		  max-height: calc(100vh - 80px);
+		  overflow-y: auto;
+		  overflow-x: hidden;
+		  -webkit-overflow-scrolling: touch;
+		}
+
+		.dropdown button {
+			display: block;
+			width: 100%;
+			text-align: left;
+			background: white;
+			border: none;
+			padding: 14px;
+			font-size: 16px;
+			cursor: pointer;
+			border-bottom: 1px solid #eee;
+		}
+
+		.main {
+			padding: 20px;
+		}
+
+		.cards {
+			display: flex;
+			gap: 12px;
+			flex-wrap: wrap;
+			margin-bottom: 14px;
+		}
+
+		.card {
+			flex: 1;
+			min-width: 140px;
+			margin: 0 !important;
+			padding: 16px;
+			border-radius: 12px;
+			box-sizing: border-box;
+		}
+
+		.blue { background: #007bff; }
+		.green { background: #28a745; }
+		.red { background: #dc3545; }
+		.orange { background: #ff9800; }
+		.purple { background: #6f42c1; }
+		.dark { background: #333; color : white;}
+		.dark h3, .dark p { color : white;}
+
+		.card h3 {
+			font-size: 24px;
+			margin-top: 6px;
+		}
+
+		table {
+			width: 100%;
+			background: white;
+			border-collapse: collapse;
+		}
+
+		th, td {
+			padding: 10px;
+			text-align: left;
+			border-bottom: 1px solid #eee;
+		}
+
+		th {
+			background: #1a1a2e;
+			color: white;
+		}
+
+		.btn {
+			background: #007bff;
+			color: white;
+			border: none;
+			padding: 8px 12px;
+			border-radius: 6px;
+			cursor: pointer;
+			margin: 2px;
+		}
+
+		.btn-green { background: #28a745; }
+		.btn-red { background: #dc3545; }
+		.btn-orange { background: #ff9800; }
+
+		input, select {
+			width: 100%;
+			padding: 10px;
+			margin: 6px 0;
+			border: 1px solid #ddd;
+			border-radius: 6px;
+			box-sizing: border-box;
+		}
+
+		.modal {
+			display: none;
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: rgba(0, 0, 0, 0.55);
+			justify-content: center;
+			align-items: center;
+			z-index: 300;
+		}
+
+		.modal-box {
+			background: white;
+			padding: 22px;
+			border-radius: 12px;
+			width: 460px;
+			max-width: 92%;
+			max-height: 92vh;
+			overflow-y: auto;
+		}
+
+		.searchbar {
+		display: block;
+		margin: 12px 0;
+		}
+
+		.searchbar input,
+		.searchbar select,
+		.searchbar button {
+		display: block;
+		width: 100%;
+		margin: 0 0 8px 0;
+		}
+
+		.searchbar input { flex: 2; }
+		.searchbar select { flex: 1; }
+
+		.invoice {
+			border: 1px dashed #333;
+			padding: 18px;
+			text-align: center;
+		}
+
+		.alert-banner {
+			background: #fff3cd;
+			border: 2px solid #ffc107;
+			padding: 12px;
+			border-radius: 10px;
+			margin: 12px 0;
+			display: none;
+		}
+
+		.debt-card {
+			background: white;
+			padding: 12px;
+			margin-bottom: 8px;
+			border-left: 5px solid #dc3545;
+			border-radius: 8px;
+			display: flex;
+			justify-content: space-between;
+		}
+
+		#loginOverlay {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: #1a1a2e;
+			z-index: 999;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		.login-box {
+			background: white;
+			padding: 28px;
+			border-radius: 14px;
+			width: 360px;
+			max-width: 92%;
+			text-align: center;
+		}
+
+		.login-box h1 {
+			color: #1a1a2e;
+			margin: 0;
+		}
+
+		.login-box p {
+			color: #666;
+		}
+
+		.pin-input {
+			font-size: 28px;
+			text-align: center;
+			letter-spacing: 8px;
+		}
+
+		.owner-only {
+			display: none;
+		}
+		
+		.products-grid {
+		  display: grid;
+		  gap: 12px;
+		  width: 100%;
+		}
+
+		/* PORTRAIT - phone upright: 1 card per row */
+		@media (orientation: portrait) {
+		  .products-grid {
+			grid-template-columns: 1fr;
+		  }
+		}
+
+		/* LANDSCAPE - phone sideways: 3 cards per row*/
+		@media (orientation: landscape) {
+		  .products-grid {
+			grid-template-columns: 1fr 1fr 1fr;
+		  }
+		}
+
+		.product-card {
+		  background: white;
+		  border-radius: 12px;
+		  padding: 16px;
+		  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+		}
+
+		.product-card h3 { margin: 0 0 10px 0; font-size: 19px; }
+
+		.p-row {
+		  display: flex;
+		  justify-content: space-between;
+		  padding: 6px 0;
+		  border-bottom: 1px solid #f0f0f0;
+		  font-size: 15px;
+		}
+		
+		.cards.products-grid { display: grid; }
+		.cards.products-grid .card { min-width: 0; margin: 0 !important; }
+		
+		.p-actions {
+		  display: grid;
+		  grid-template-columns: 1fr 1fr;
+		  gap: 8px;
+		  margin-top: 12px;
+		}
+
+		.p-actions .btn {
+		  padding: 12px;
+		  font-size: 15px;
+		  width: 100%;
+		}
+
+		/* DELETE takes full width on row 3 */
+		.p-actions .btn-delete {
+		  grid-column: 1 / -1;
+		}
+
+		
+	
+/* ===== FIT FIX: everything fits, nothing overlaps ===== */
+html,body{ overflow-x:hidden !important; max-width:100vw !important; }
+body{ padding-top:0 !important; }
+.main{ padding:72px 10px 24px !important; max-width:1100px !important; margin:0 auto !important; width:100% !important; }
+.main h1{ display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:8px !important; font-size:22px !important; line-height:1.2 !important; overflow-wrap:anywhere !important; }
+.main h1 .btn{ flex:0 1 auto !important; white-space:normal !important; }
+.main h2{ font-size:19px !important; overflow-wrap:anywhere !important; }
+.topbar{ flex-wrap:nowrap !important; height:56px !important; min-height:56px !important; padding:6px 8px !important; gap:6px !important; overflow:visible !important; }
+#topLogo{ width:32px !important; height:32px !important; font-size:18px !important; }
+#topShopName{ font-size:14px !important; flex:1 1 auto !important; min-width:0 !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+#cashierBadge{ display:none !important; }
+.topbar .btn-red{ font-size:0 !important; padding:8px 10px !important; flex-shrink:0 !important; }
+.topbar .btn-red::after{ content:"\1F512"; font-size:16px !important; }
+.cart-btn{ font-size:12px !important; padding:8px 9px !important; margin-left:0 !important; flex-shrink:0 !important; white-space:nowrap !important; }
+.menu-btn{ flex-shrink:0 !important; padding:6px 10px !important; }
+.dropdown{ position:absolute !important; top:58px !important; left:8px !important; right:auto !important; width:min(360px, calc(100vw - 16px)) !important; max-height:calc(100dvh - 70px) !important; z-index:400 !important; }
+.dropdown button{ white-space:normal !important; overflow-wrap:anywhere !important; }
+.cards{ display:grid !important; grid-template-columns:1fr 1fr !important; gap:10px !important; width:100% !important; }
+.card{ min-width:0 !important; flex:none !important; margin:0 !important; padding:12px !important; overflow:hidden !important; overflow-wrap:anywhere !important; }
+.card h3{ font-size:19px !important; margin:4px 0 0 !important; line-height:1.2 !important; overflow-wrap:anywhere !important; }
+.card div:first-child, .card p{ overflow-wrap:anywhere !important; }
+@media (min-width:700px){ .cards{ grid-template-columns:repeat(4,1fr) !important; } .main{ padding:72px 20px 24px !important; } }
+.btn{ white-space:normal !important; overflow-wrap:anywhere !important; max-width:100% !important; }
+input,select,textarea{ max-width:100% !important; min-width:0 !important; }
+#page-prod{ padding:12px 0 0 !important; }
+#page-prod > div{ display:block !important; grid-template-columns:none !important; width:100% !important; }
+#page-prod > div .btn{ width:auto !important; white-space:normal !important; }
+#page-prod .searchbar{ display:grid !important; grid-template-columns:1fr !important; gap:8px !important; }
+#page-prod .searchbar .btn{ width:100% !important; }
+#prodTable, #salesTable, #repTable{ display:grid !important; grid-template-columns:1fr !important; gap:10px !important; }
+.product-card, .debt-card{ min-width:0 !important; width:100% !important; overflow:hidden !important; overflow-wrap:anywhere !important; }
+.product-card h3{ overflow-wrap:anywhere !important; }
+.p-row{ gap:10px !important; flex-wrap:wrap !important; }
+.p-row span:first-child{ min-width:0 !important; overflow-wrap:anywhere !important; }
+.p-row span:last-child{ text-align:right !important; overflow-wrap:anywhere !important; }
+.p-actions{ grid-template-columns:1fr 1fr !important; }
+.p-actions .btn{ min-width:0 !important; padding:10px 6px !important; font-size:14px !important; }
+table{ min-width:0 !important; width:100% !important; table-layout:fixed !important; }
+th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:14px !important; }
+#page-report input[type="date"]{ width:100% !important; }
+.modal{ padding:10px !important; align-items:flex-start !important; overflow-y:auto !important; }
+.modal-box{ width:100% !important; max-width:460px !important; max-height:calc(100dvh - 20px) !important; margin:10px auto !important; padding:16px !important; }
+#loginOverlay{ padding:12px !important; overflow-y:auto !important; align-items:flex-start !important; }
+.login-box{ margin:auto !important; width:100% !important; max-width:360px !important; padding:20px !important; }
+#reader{ width:100% !important; max-width:100% !important; }
+#reader video{ max-width:100% !important; }
+</style>
+	<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+    <!-- LOGIN -->
+    <div id="loginOverlay">
+        <div class="login-box">
+			<div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 10px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">🏪</div>
+            <h1 id="loginShopName">SHOP MANAGER</h1>
+            <p>Secure Login - Staff Only</p>
+
+            <label>Select User</label>
+            <select id="loginUser">
+                <option value="owner">OWNER</option>
+                <option value="cashier">CASHIER</option>
+            </select>
+
+            <label>Enter PIN</label>
+            <input id="loginPin" class="pin-input" type="password" inputmode="numeric" placeholder="****" maxlength="4">
+            <p id="loginError" style="color:red"></p>
+            <button class="btn btn-green" style="width:100%;padding:14px;font-size:18px" onclick="doLogin()">🔓 UNLOCK SHOP</button>
+			<p style="font-size:12px;color:#888;margin-top:12px">Forgot PIN? Ask the Owner to reset it in Settings.</p>
+        </div>
+    </div>
+
+    <!-- TOP BAR -->
+	<input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+    <div class="topbar">
+        <button class="menu-btn" id="menuBtn" onclick="toggleMenu()">&#9776</button>
+		<div id="topLogo" style="width:36px;height:36px;flex-shrink:0;background:#ffc107;color:#1a1a2e;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;">F</div><h2 id="topShopName">SHOP MANAGER</h2>		
+        <!--<span id="pageLabel">- Dashboard</span>-->
+        <span class="badge" id="cashierBadge">Guest</span>
+        <button class="btn btn-red" onclick="doLogout()">Lock 🔒</button>
+        <button class="cart-btn" onclick="openCart()">CART <span id="cartCount">0</span></button>
+        <div class="dropdown" id="dropdownMenu">
+            <button onclick="goPage('dash')">Dashboard</button>
+            <button onclick="goPage('prod')">Products</button>
+            <button onclick="goPage('sales')">Sales</button>
+            <button onclick="goPage('report')">Daily Report</button>
+            <button onclick="goPage('debts')">Credit / Owe Me</button>
+            <button class="owner-only" onclick="openSettings()">Settings - Shop Name + PINs</button>
+            <button class="owner-only" onclick="openCashup()">💰 Cash-Up / Close Till</button>
+			<button onclick="addExpense()">💸 Cash Out / Expense</button>
+
+            <button class="owner-only" onclick="doBackup()">⬇ Backup Data</button>
+            <button class="owner-only" onclick="document.getElementById('restoreFile').click()">⬆ Restore Data</button>
+            <input  type="file" id="restoreFile" style="display:none" accept=".json" onchange="doRestore(this)">
+            <button onclick="switchCashier()">Switch Cashier / Lock</button>
+            <button class="owner-only" onclick="resetData()">⚠️ Factory Reset - Wipe Shop</button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- DASHBOARD -->
+        <div id="page-dash">
+            <h1>Dashboard - <span id="dashCashier"></span></h1>
+
+			<div class="alert-banner" id="backupAlert" style="display:none;background:#fff3cd;border:2px solid #ffc107">
+			  <b>⚠️ BACKUP NEEDED!</b><br>
+			  <span id="backupAlertText"></span><br>
+			  <button class="btn btn-green" onclick="doBackup()">⬇ Backup Now</button>
+			</div>
+
+			<div class="alert-banner" id="expiryAlert" style="display:none;background:#f8d7da;border:2px solid #dc3545"></div>
+
+            <div class="alert-banner" id="lowAlert">
+                <b>LOW STOCK WARNING!</b><br>
+                <span id="lowAlertText"></span><br>
+                <button class="btn btn-orange" onclick="goPage('prod')">View Stock</button>
+            </div>
+
+            <div class="cards">
+                <div class="card blue"><div>Total Products</div><h3 id="totalProd">0</h3></div>
+                <div class="card green owner-only"><div>Sales Today</div><h3 id="totalSales">R0</h3></div>
+                <div class="card green" id="cashierSalesCard" style="display:none"><div>Your Sales Today</div><h3 id="cashierSales">R0</h3></div>
+                <div class="card red"><div>Low Stock</div><h3 id="lowStock">0</h3></div>
+                <div class="card orange"><div>Total Items</div><h3 id="totalItems">0</h3></div>
+            </div>
+
+            <div class="cards owner-only">
+                <div class="card purple"><div>Owed To You</div><h3 id="totalDebt">R0</h3><p id="debtCount"></p></div>
+                <div class="card dark"><div>Profit Today (Owner Only)</div><h3 id="profitToday">R0</h3><p id="profitSub"></p></div>
+                <div class="card dark"><div>Best Seller This Week</div><h3 id="weekTop">-</h3><p id="weekTopSub"></p></div>
+            </div>
+
+            <h2>Best Sellers This Week</h2>
+            <div id="weekList"></div>
+
+            <h2>Low Stock</h2>
+            <div id="lowList"></div>
+            <br>
+            <button class="btn btn-green owner-only" onclick="goPage('report')">View Daily Report</button>
+            <button class="btn owner-only" onclick="exportSalesCSV()">Export Sales</button>
+			<br><br>
+			<h2>💸 Expenses / Cash Out</h2>
+			<button class="btn btn-red" onclick="addExpense()">+ Cash Out / Expense</button>
+			<button class="btn btn-green" onclick="printExpenses()">🖨 Print Expenses</button>
+			<button class="btn btn-blue" onclick="exportExpensesCSV()">⬇ Export Expenses</button>
+			<h3 style="color:#dc3545">Expenses Today: <span id="expTotalToday">R0.00</span></h3>
+			<div id="expList">No expenses today.</div>
+        </div>
+
+        <!-- PRODUCTS -->
+        <div id="page-prod" style="display:none">
+            <h1>Products
+                <button class="btn owner-only" onclick="openAddModal()">+ Add Product</button>
+				<button class="btn btn-green owner-only" onclick="exportProductsCSV()">Export Products</button>
+				<button class="btn btn-green owner-only" onclick="printStockHistory()">🖨 Print Stock History</button>
+				<button class="btn btn-blue owner-only" onclick="exportStockHistoryCSV()">⬇ Export Stock History</button>
+            </h1>
+
+            <div class="searchbar">
+                <input id="scanInput" placeholder="TYPE BARCODE + Enter" onkeyup="if(event.key==='Enter') scanBarcode()">
+                <input id="searchInput" placeholder="Search product..." onkeyup="render()">
+
+				<input id="sellBarcode" placeholder="Scan to sell" style="display:none">
+				<button class="btn btn-orange" onclick="startBarcodeScan('sellBarcode')">📷 SCAN TO SELL</button>
+
+                <select id="filterCat" onchange="render()">
+                    <option value="All">All Categories</option>
+                    <option>Groceries</option>
+                    <option>Meat</option>
+                    <option>Bakery</option>
+                    <option>Drinks</option>
+                    <option>Other</option>
+                </select>
+                <select id="sortBy" onchange="render()">
+                    <option value="nameAZ">Name A-Z</option>
+                    <option value="priceLow">Price Low-High</option>
+                    <option value="priceHigh">Price High-Low</option>
+                    <option value="stockLow">Stock Low-High</option>
+                </select>
+            </div>
+			<div id="prodTable" class="products-grid"></div>
+			<h2>📦 Stock In History</h2>
+			<div id="stockHistList" style="margin-top:10px">No stock added yet.</div>		
+		</div>
+
+	<!-- SALES -->
+        <div id="page-sales" style="display:none">
+            <h1>Sales History <button class="btn btn-green owner-only" onclick="exportSalesCSV()">Export</button></h1>
+            <input id="salesSearch" placeholder="Search sales..." onkeyup="render()">
+            <h3 id="salesTotal" style="color:green"></h3><br>
+			<div id="salesTable" class="products-grid"></div>
+        </div>
+
+        <!-- REPORT -->
+        <div id="page-report" style="display:none">
+            <h1>Daily Report - <span id="reportDate"></span></h1>
+			<div style="background:white;padding:10px;border-radius:8px;margin:10px 0">
+			  <label style="font-size:13px">From:</label>
+			  <input id="repFrom" type="date" style="width:48%">
+			  <label style="font-size:13px">To:</label>
+			  <input id="repTo" type="date" style="width:48%">
+			  <button class="btn btn-green" onclick="renderReport()">Show Report</button>
+			  <button class="btn" onclick="clearReportRange()">Today Only</button>
+			</div>
+			<!-- removed duplicate reportDate -->
+            <div class="cards">
+                <div class="card green"><div>Money Today</div><h3 id="repMoney">R0</h3></div>
+                <div class="card blue"><div>Items Sold</div><h3 id="repItems">0</h3></div>
+                <div class="card purple"><div>Transactions</div><h3 id="repTrans">0</h3></div>
+                <div class="card orange"><div>Top Seller</div><h3 id="repTop">-</h3></div>
+            </div>
+			<div class ="cards">
+			  <div class="card dark" style="padding:16px;margin:12px 0"><div>Gross Profit (Sales - Cost)</div><h3 id="repProfit">R0</h3><p id="repCostSub"></p></div>
+			  <div class="card red" style="padding:16px;margin:12px 0"><div>Expenses Today</div><h3 id="repExpenses">R0</h3></div>
+			  <div class="card green" style="padding:16px;margin:12px 0"><div>✅ NET Profit (Gross - Expenses)</div><h3 id="repNetProfit">R0</h3><p id="repNetSub"></p></div>
+			</div>
+            <h2>What Sold Today?</h2>
+            <div id="repTable" class="products-grid"></div>
+            <br>
+            <button class="btn btn-green" onclick="exportSalesCSV()">Export</button>
+            <button class="btn" onclick="printReport()">Print Report</button>
+			<br><br>
+			<h2>💰 Cash-Up History</h2>
+			<div id="cashupList">No Cash-Ups yet.</div>
+        </div>
+
+        <!-- DEBTS -->
+        <div id="page-debts" style="display:none">
+            <h1>Credit / Owe Me</h1>
+            <h3 style="color:#dc3545">Total Owed: <span id="debtTotalPage">R0</span></h3><br>
+            <div id="debtList"></div>
+        </div>
+
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal" id="settingsModal"><div class="modal-box">
+        <h2>Shop Settings (Owner Only)</h2>
+        <label>Shop Name</label><input id="setShopName">
+        <label>Phone</label><input id="setPhone">
+        <label>Address</label><input id="setAddress">
+        <label>Thank You Message</label><input id="setThanks">
+        <label>Owner PIN (4 digits)</label><input id="setOwnerPin" maxlength="4">
+        <label>Cashier PIN (4 digits)</label><input id="setCashierPin" maxlength="4">
+        <button class="btn btn-green" onclick="saveSettings()">Save</button>
+        <button class="btn btn-red" onclick="closeSettings()">Cancel</button>
+    </div></div>
+
+    <div class="modal" id="cashupModal"><div class="modal-box">
+        <h2>💰 Cash-Up / Close Till</h2>
+        <p id="cashupInfo"></p>
+        <label>Cash counted in till (R)</label><input id="cashCounted" type="number">
+        <h3 id="cashupResult"></h3>
+        <button class="btn btn-green" onclick="doCashup()">Close Till & Save</button>
+        <button class="btn btn-red" onclick="closeCashup()">Cancel</button>
+    </div></div>
+
+    <div class="modal" id="modal"><div class="modal-box">
+        <h2 id="modalTitle">Add Product</h2>
+        <input id="pName" placeholder="Product Name">
+        <input id="pPrice" type="number" placeholder="Selling Price">
+        <input id="pCost" type="number" placeholder="Cost Price">
+        <input id="pStock" type="number" placeholder="Stock">
+		<input id="pReorder" type="number" placeholder="Warn me when stock is below... e.g. 10">
+		<input id="pBarcode" placeholder="Barcode e.g. 60012345">
+		<label style="font-size:13px;color:#666">Expiry Date (optional, for fresh food)</label>
+		<input id="pExpiry" type="date">		
+		<button type="button" class="btn btn-orange" onclick="startBarcodeScan('pBarcode')">📷 SCAN</button>
+        <select id="pCat"><option>Groceries</option><option>Meat</option><option>Bakery</option><option>Drinks</option><option>Other</option></select>
+        <button class="btn btn-green" onclick="saveProduct()">Save Product</button>
+        <button class="btn btn-red" onclick="closeModal()">Cancel</button>
+    </div></div>
+
+    <div class="modal" id="sellModal"><div class="modal-box">
+        <h2 id="sellTitle">Add to Cart</h2>
+        <p id="sellInfo"></p>
+        <input id="sellQty" type="number" value="1">
+        <p id="sellError" style="color:red"></p>
+        <button class="btn btn-green" onclick="confirmAddToCart()">Add to Cart</button>
+        <button class="btn btn-red" onclick="closeSellModal()">Cancel</button>
+    </div></div>
+
+    <div class="modal" id="stockModal"><div class="modal-box">
+        <h2 id="stockTitle">Stock In</h2>
+        <p id="stockInfo"></p>
+        <input id="stockQty" type="number" value="1">
+		<input id="stockSupplier" placeholder="Supplier Name e.g. Mr Price Meat (optional)">
+		<input id="stockCost" type="number" placeholder="Total Cost Paid e.g. 1100 (optional)">
+        <button class="btn btn-orange" onclick="confirmStockIn()">Add Stock</button>
+        <button class="btn btn-red" onclick="closeStockModal()">Cancel</button>
+    </div></div>
+
+    <div class="modal" id="cartModal"><div class="modal-box">
+        <h2>Your Cart</h2>
+        <div id="cartList"></div>
+        <h3 id="cartTotal"></h3>
+        <h3 id="cartDiscountLine" style="color:#ff9800"></h3>
+        <hr>
+        <h3>Payment</h3>
+		<select id="payMethod" onchange="updateChange()">
+			<option value="Cash">Cash</option>
+			<option value="Card">Card</option>
+			<option value="EFT">EFT</option>
+			<option value="Split">Split - 2 Payments</option>
+			<option value="Credit">Credit - Pays Later</option>
+		</select>
+
+		<div id="splitBox" style="display:none; background:#fff3cd; padding:10px; border-radius:8px; margin-top:8px">
+			<label>First Payment - Method</label>
+			<select id="splitMethod1" onchange="updateChange()">
+				<option value="Cash">Cash</option>
+				<option value="Card">Card</option>
+				<option value="EFT">EFT</option>
+			</select>
+			<label>First Payment -  Amount (R)</label>
+			<input id="splitCash" type="number" placeholder="e.g. 500" onkeyup="updateChange()">
+			<label>Second Payment - Method</label>
+			<select id="splitMethod2" onchange="updateChange()">
+				<option value="Cash">Cash</option>
+				<option value="Card" selected>Card</option>
+				<option value="EFT">EFT</option>
+			</select>
+			<label>Second Payment - Amount (R)</label>
+			<input id="splitCard" type="number" placeholder="e.g. 470" onkeyup="updateChange()">
+			<p id="splitHint" style="font-size:13px; color:#333"></p>
+		</div>
+
+		<div id="creditBox" style="display:none">
+			<input id="creditName" placeholder="Customer Name">
+			<input id="creditPhone" placeholder="Customer Phone">
+		</div>
+        <input id="amountPaid" type="number" placeholder="Amount paid" onkeyup="updateChange()">
+        <h3 id="changeDisplay" style="color:green"></h3>
+        <p id="cartError" style="color:red"></p>
+        <button class="btn btn-green" onclick="checkout()">Checkout - Print Receipt</button>
+        <button class="btn btn-red" onclick="clearCart()">Clear Cart</button>
+        <button class="btn" onclick="closeCart()">Continue Shopping</button>
+    </div></div>
+
+    <div class="modal" id="invoiceModal"><div class="modal-box">
+        <div class="invoice" id="invoiceContent"></div><br>
+		<button class="btn btn-green" onclick="printInvoice()">Print Receipt</button>
+		<button class="btn btn-orange" onclick="printToBluetooth()">🖨️ Print to Bluetooth Printer</button>
+		<p style="font-size:12px;color:#666">For small 58mm printers, install free app RawBT first.</p>
+        <button class="btn btn-red" onclick="closeInvoice()">Close</button>
+    </div></div>
+	
+	<div class="modal" id="scanModal"><div class="modal-box">
+	  <h2>Scan Barcode</h2>
+	  <div id="reader" style="width:100%;"></div>
+	  <p>Point camera at barcode</p>
+	  <button class="btn btn-red" onclick="stopBarcodeScan()">Cancel</button>
+	</div></div>
+	
+<script>
+	// --- LICENSE CHECK ---
+	var LICENSE_SECRET = "PANGA-WALKERVILLE-9X7Q-2026-FFM";
+
+	function hashStr(str) {
+	  var h = 2166136261;
+	  for (var i = 0; i < str.length; i++) {
+		h ^= str.charCodeAt(i);
+		h = Math.imul(h, 16777619);
+	  }
+	  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+	  return (h >>> 0);
+	}
+
+	function makeLicense(name, idNo) {
+	  var cleanName = name.toLowerCase().replace(/\s+/g, "");
+	  var cleanId = String(idNo).replace(/\D/g, "");
+	  var base = cleanName + "|" + cleanId + "|" + LICENSE_SECRET;
+	  var h1 = hashStr(base);
+	  var h2 = hashStr(base + "|2");
+	  var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	  var code = "";
+	  var n = h1;
+	  for (var i = 0; i < 4; i++) { code += chars[n % chars.length]; n = Math.floor(n / chars.length); }
+	  code += "-";
+	  n = h2;
+	  for (var i = 0; i < 4; i++) { code += chars[n % chars.length]; n = Math.floor(n / chars.length); }
+	  return "PANGA-" + code;
+	}
+
+	function checkLicense() {
+	  var saved = localStorage.getItem("pro_license");
+	  if (saved) return true; // already activated once, don't ask again
+
+	  var name = prompt("ACTIVATION\n\nEnter Owner Name (same as you gave me):");
+	  if (!name) return false;
+	  var idNo = prompt("Enter ID Number:");
+	  if (!idNo) return false;
+	  var key = prompt("Enter License Key (e.g. PANGA-7K9Q-2M4X):");
+	  if (!key) return false;
+
+	  if (key.trim().toUpperCase() === makeLicense(name, idNo)) {
+		localStorage.setItem("pro_license", key.trim().toUpperCase());
+		localStorage.setItem("pro_license_name", name);
+		alert("Activated! Welcome " + name);
+		return true;
+	  } else {
+		alert("Wrong License! This copy is not activated for that Name + ID.");
+		return false;
+	  }
+	}
+	// ================= DATA =================
+
+	const ownPin = "";
+	const cshPin = "";
+
+	var shopSettings = {
+		name: "",
+		phone: "",
+		address: "",
+		thanks: "Please come again!",
+		ownerPin: "",
+		cashierPin: ""
+	};
+
+	var products = [
+		{ name: "Rice 10kg", cat: "Groceries", price: 180, cost: 140, stock: 15, barcode: "60010001" },
+		{ name: "Cooking Oil 2L", cat: "Groceries", price: 95, cost: 70, stock: 8, barcode: "60010002" },
+		{ name: "Chicken 1kg", cat: "Meat", price: 75, cost: 55, stock: 3, barcode: "60010003" },
+		{ name: "Bread Loaf", cat: "Bakery", price: 25, cost: 15, stock: 20, barcode: "60010004" },
+		{ name: "Coke 2L", cat: "Drinks", price: 30, cost: 20, stock: 12, barcode: "60010005" }
+	];
+
+	var sales = [];
+	var cart = [];
+	var debts = [];
+	var expenses = [];
+	var stockHistory = [];
+	var cashups = [];
+
+	var sellingIndex = -1;
+	var stockIndex = -1;
+	var editIndex = -1;
+
+	var cashier = "Guest";
+	var currentRole = "";
+	var lastActivity = Date.now();
+
+	// ================= HELPERS =================
+
+	function el(id) {
+		return document.getElementById(id);
+	}
+
+function isToday(dateStr) {
+  if (!dateStr) return false;
+  var p = String(dateStr).split(/[^0-9]+/);
+  if (p.length >= 3) {
+    var n = new Date();
+    var d = n.getDate(), m = n.getMonth() + 1, y = n.getFullYear();
+    // Matches BOTH 07/12/2026 (SA) and 12/07/2026 (US)
+    if (Number(p[2]) === y && (
+      (Number(p[0]) === d && Number(p[1]) === m) ||
+      (Number(p[0]) === m && Number(p[1]) === d)
+    )) return true;
+  }
+  var dt = new Date(dateStr);
+  if (!isNaN(dt.getTime())) {
+    var n2 = new Date();
+    return dt.getFullYear() === n2.getFullYear() &&
+           dt.getMonth() === n2.getMonth() &&
+           dt.getDate() === n2.getDate();
+  }
+  return false;
+}
+  
+	function isOwner() {
+		return currentRole === "owner";
+	}
+
+	function requireOwner() {
+		if (!isOwner()) {
+			alert("Owner only! Ask owner for PIN.");
+			return false;
+		}
+		return true;
+	}
+
+	function closeMenu() {
+		el("dropdownMenu").style.display = "none";
+	}
+
+	// ================= MENU - AUTO HIDE FIX =================
+
+	function toggleMenu() {
+		var m = el("dropdownMenu");
+		if (m.style.display === "block") {
+			m.style.display = "none";
+		} else {
+			m.style.display = "block";
+		}
+	}
+
+	// Close menu when you tap anywhere outside it
+	document.addEventListener("click", function(e) {
+		var menu = el("dropdownMenu");
+		var btn = el("menuBtn");
+
+		// If menu is closed, do nothing
+		if (menu.style.display !== "block") {
+			return;
+		}
+
+		// If you tapped the menu button, let toggleMenu handle it
+		if (btn.contains(e.target)) {
+			return;
+		}
+
+		// If you tapped inside the menu, do nothing (button inside will close it)
+		if (menu.contains(e.target)) {
+			return;
+		}
+
+		// Otherwise you tapped outside - hide it
+		menu.style.display = "none";
+	});
+
+	function goPage(p) {
+		// Cashier cannot see sales / report / debts
+		if ((p === "sales" || p === "report" || p === "debts") && !isOwner()) {
+			alert("Cashier can only sell. Owner only.");
+			closeMenu();
+			return;
+		}
+
+		closeMenu();
+
+		var pages = ["dash", "prod", "sales", "report", "debts"];
+
+		for (var i = 0; i < pages.length; i++) {
+			if (pages[i] === p) {
+				el("page-" + pages[i]).style.display = "block";
+			} else {
+				el("page-" + pages[i]).style.display = "none";
+			}
+		}
+
+		<!--el("pageLabel").innerText = "- " + p;-->
+		render();
+	}
+
+	// ================= LOGIN =================
+
+	function doLogin() {
+		var user = el("loginUser").value;
+		var pin = el("loginPin").value.trim();
+
+		if (!pin || pin.length !== 4) {
+			el("loginError").innerText = "Enter 4-digit PIN";
+			return;
+		}		
+		
+		var correctPin = "";
+		if (user === "owner") {
+			correctPin = shopSettings.ownerPin;
+		} else {
+			correctPin = shopSettings.cashierPin;
+		}
+
+		if (pin !== correctPin) {
+			el("loginError").innerText = "Wrong PIN! Try again";
+			return;
+		}
+
+		currentRole = user;
+
+		if (user === "owner") {
+			cashier = "Owner";
+		} else {
+			cashier = "Cashier";
+		}
+
+		el("loginOverlay").style.display = "none";
+		el("loginPin").value = "";
+		el("loginError").innerText = "";
+		el("cashierBadge").innerText = cashier;
+		el("dashCashier").innerText = cashier;
+
+		lastActivity = Date.now();
+		applyPermissions();
+		saveAll();
+		render();
+	}
+
+	function doLogout() {
+		currentRole = "";
+		cashier = "Guest";
+		cart = [];
+		saveAll();
+		closeMenu();
+		el("loginOverlay").style.display = "flex";
+		el("loginShopName").innerText = shopSettings.name;
+	}
+
+	function switchCashier() {
+		closeMenu();
+		doLogout();
+	}
+	
+	function clearSavedLogin() {
+	  // SECURE VERSION: Only owner with license can reset PINs
+	  // This function is now ONLY called from Settings (owner-only), NOT from login screen
+	  if (!requireOwner()) return;
+	  if (!confirm("Reset PINs? Your shop name, phone, address will stay.")) return;
+
+	  // Ask for new PINs, don't reset to empty/default
+	  var newOwner = prompt("Enter NEW Owner PIN (4 digits):");
+	  if (!newOwner || newOwner.length !== 4) { alert("Must be 4 digits."); return; }
+	  var newCashier = prompt("Enter NEW Cashier PIN (4 digits):");
+	  if (!newCashier || newCashier.length !== 4) { alert("Must be 4 digits."); return; }
+
+	  try {
+		var s = JSON.parse(localStorage.getItem("pro_settings") || "{}");
+		s.ownerPin = newOwner;
+		s.cashierPin = newCashier;
+		localStorage.setItem("pro_settings", JSON.stringify(s));
+		shopSettings.ownerPin = newOwner;
+		shopSettings.cashierPin = newCashier;
+	  } catch(e) {}
+
+	  localStorage.removeItem("pro_role");
+	  localStorage.removeItem("pro_cashier");
+	  alert("PINs reset! New Owner PIN saved.");
+	  location.reload();
+	}
+
+	// NEW: Emergency reset for real owner who forgot PIN completely
+	// This needs License Key, so cashier cannot use it
+	function emergencyPinReset() {
+	  var name = prompt("EMERGENCY RESET\nEnter Owner Name (as on license):");
+	  if (!name) return;
+	  var idNo = prompt("Enter ID Number:");
+	  if (!idNo) return;
+	  var key = prompt("Enter License Key (PANGA-XXXX-XXXX):");
+	  if (!key) return;
+	  if (key.trim().toUpperCase() === makeLicense(name, idNo)) {
+		var newPin = prompt("License OK! Enter NEW Owner PIN (4 digits):");
+		if (!newPin || newPin.length !== 4) return;
+		shopSettings.ownerPin = newPin;
+		localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
+		alert("Owner PIN reset to " + newPin);
+		location.reload();
+	  } else {
+		alert("Wrong License! Cannot reset PIN.");
+	  }
+	}
+
+	function applyPermissions() {
+		var o = isOwner();
+
+		// Show / hide all owner-only buttons
+		var items = document.querySelectorAll(".owner-only");
+
+		for (var i = 0; i < items.length; i++) {
+			var el2 = items[i];
+
+			if (o) {
+				// OWNER - show it, with the CORRECT display for that tag
+				if (el2.classList && el2.classList.contains("cards")) {
+					el2.style.display = "flex";
+				} else if (el2.tagName === "BUTTON") {
+					el2.style.display = "inline-block";
+				} else if (el2.tagName === "TH" || el2.tagName === "TD") {
+					el2.style.display = "table-cell";
+				} else if (el2.tagName === "TR") {
+					el2.style.display = "table-row";
+				} else {
+					el2.style.display = "block";
+				}
+			} else {
+				// CASHIER - hide it
+				el2.style.display = "none";
+			}
+		}
+
+		// Cashier sees their own sales card, Owner sees total
+		if (o) {
+			el("cashierSalesCard").style.display = "none";
+		} else {
+			el("cashierSalesCard").style.display = "block";
+			goPage("prod");
+		}
+	}
+
+	// Auto-lock after 5 mins away
+	setInterval(function() {
+		if (currentRole && Date.now() - lastActivity > 7 * 60 * 1000) {
+			alert("Auto-locked after 7 mins.");
+			doLogout();
+		}
+	}, 30000);
+
+	document.addEventListener("click", function() {
+		lastActivity = Date.now();
+	});
+
+	document.addEventListener("keydown", function() {
+		lastActivity = Date.now();
+	});
+
+	// ================= CART MATH =================
+
+	function getSubtotal() {
+		var total = 0;
+		for (var i = 0; i < cart.length; i++) {
+			var c = cart[i];
+			if (!c) continue;
+			total += Number(c.price || 0) * Number(c.qty || 0);
+		}
+		return total;
+	}
+
+	function getDiscAmt() {
+		var total = 0;
+		for (var i = 0; i < cart.length; i++) {
+			var c = cart[i];
+			if (!c) continue;
+			total += Number(c.price || 0) * Number(c.qty || 0) * (Number(c.disc || 0) / 100);
+		}
+		return total;
+	}
+
+	function getTotal() {
+		return Math.round((getSubtotal() - getDiscAmt()) * 100) / 100;
+	}
+
+	function updateChange() {
+		var total = getTotal();
+		var method = el("payMethod").value;
+		
+		el("cartError").innerText = "";
+		
+		// Amount Paid only makes sense for Cash
+		if (method === "Cash") {
+			el("amountPaid").style.display = "block";
+		} else {
+			el("amountPaid").style.display = "none";
+		}
+
+		// CREDIT
+		if (method === "Credit") {
+			el("creditBox").style.display = "block";
+			el("splitBox").style.display = "none";
+			el("changeDisplay").innerText = "CREDIT - Pays later. Total: R" + total;
+			return;
+		}
+
+		el("creditBox").style.display = "none";
+
+		// SPLIT PAYMENT
+		if (method === "Split") {
+			el("splitBox").style.display = "block";
+
+			var cashPart = parseFloat(el("splitCash").value) || 0;
+			var cardPart = parseFloat(el("splitCard").value) || 0;
+			var type1 = el("splitMethod1") ? el("splitMethod1").value : "Cash";
+			var type2 = el("splitMethod2") ? el("splitMethod2").value : "Card";
+			var paidSoFar = cashPart + cardPart;
+			var stillNeed = Math.round((total - paidSoFar) * 100) / 100;
+
+			if (paidSoFar === 0) {
+				el("splitHint").innerText = "Total is R" + total + ". Enter First + Second Payment.";
+				el("changeDisplay").innerText = "Split - Total: R" + total;
+				return;
+			}
+
+			if (stillNeed > 0) {
+				el("splitHint").innerText = "Paid R" + paidSoFar + " so far. Still need R" + stillNeed;
+				el("changeDisplay").innerText = "Still need: R" + stillNeed;
+				return;
+			}
+
+			if (stillNeed < 0) {
+				// Change only makes sense if cash was used
+				if (type1 === "Cash" || type2 === "Cash") {
+					el("splitHint").innerText = "Overpaid by R" + Math.abs(stillNeed) + " - give that as change from cash.";
+				} else {
+					el("splitHint").innerText = "Overpaid by R" + Math.abs(stillNeed) + " - reduce one card, cards can't give change.";
+				}
+				if (type1 === "Cash" || type2 === "Cash") {
+					el("changeDisplay").innerText = "Change: R" + Math.abs(stillNeed);
+				} else {
+					el("changeDisplay").innerText = "Overpaid: R" + Math.abs(stillNeed) + " - reduce one card";
+				}
+				return;
+			}
+
+			el("splitHint").innerText = "Perfect! " + type1 + " R" + cashPart + " + " + type2 + " R" + cardPart + " = R" + total;
+			el("changeDisplay").innerText = "Split balanced - No change";
+			return;
+		}
+
+		el("splitBox").style.display = "none";
+
+		// Normal Cash / Card / EFT
+		if (method !== "Cash") {
+			el("changeDisplay").innerText = method + " - Total: R" + total;
+			return;
+		}
+
+		var paid = parseFloat(el("amountPaid").value);
+
+		if (isNaN(paid)) {
+			el("changeDisplay").innerText = "Enter amount paid. Total: R" + total;
+			return;
+		}
+
+		var change = Math.round((paid - total) * 100) / 100;
+
+		if (change < 0) {
+			el("changeDisplay").innerText = "Still need: R" + (-change);
+		} else {
+			el("changeDisplay").innerText = "Change: R" + change;
+		}
+	}
+
+	// ================= SETTINGS =================
+
+	function openSettings() {
+		if (!requireOwner()) return;
+		closeMenu();
+		el("setShopName").value = shopSettings.name;
+		el("setPhone").value = shopSettings.phone;
+		el("setAddress").value = shopSettings.address;
+		el("setThanks").value = shopSettings.thanks;
+		el("setOwnerPin").value = shopSettings.ownerPin;
+		el("setCashierPin").value = shopSettings.cashierPin;
+		el("settingsModal").style.display = "flex";
+	}
+
+	function closeSettings() {
+		el("settingsModal").style.display = "none";
+	}
+
+	function saveSettings() {
+		if (!requireOwner()) return;
+
+		shopSettings.name = el("setShopName").value || "SHOP MANAGER";
+		shopSettings.phone = el("setPhone").value;
+		shopSettings.address = el("setAddress").value;
+		shopSettings.thanks = el("setThanks").value || "Please come again!";
+
+		if (el("setOwnerPin").value) {
+			shopSettings.ownerPin = el("setOwnerPin").value;
+		}
+		if (el("setCashierPin").value) {
+			shopSettings.cashierPin = el("setCashierPin").value;
+		}
+
+		el("topShopName").innerText = shopSettings.name.toUpperCase();
+		closeSettings();
+		saveAll();
+		render();
+		alert("Settings + PINs saved!");
+	}
+
+	// ================= CASH-UP =================
+
+	function openCashup() {
+		if (!requireOwner()) return;
+		closeMenu();
+
+		var today = new Date().toLocaleDateString();
+		var cashTotal = 0;
+		var cardTotal = 0;
+
+		for (var i = 0; i < sales.length; i++) {
+			if (!isToday(sales[i].date)) continue;
+			if (sales[i].voided) continue;
+			var s = sales[i];
+			if (s.payMethod === "Cash") {
+				cashTotal += s.total;
+			} else if (s.payMethod === "Split") {
+				// Cash part MINUS change (change comes out of cash)
+				var cCash = Number(s.splitCash || 0);
+				var cCard = Number(s.splitCard || 0);
+				var cChange = Number(s.change || 0);
+
+				// Fallback: old sales only saved text like "Card R500 + Card R470"
+				// Read every part: Cash / Card / EFT, however many there are
+				if (!cCash && !cCard && s.splitInfo) {
+					var re = /(Cash|Card|EFT)\s*R([\d.]+)/g;
+					var m;
+					cCash = 0;
+					cCard = 0;
+					while ((m = re.exec(s.splitInfo)) !== null) {
+						var amt = parseFloat(m[2]) || 0;
+						if (m[1] === "Cash") {
+							cCash += amt;
+						} else {
+							// Card + EFT both count as card for Cash-Up
+							cCard += amt;
+						}
+					}
+				}
+
+				cashTotal += (cCash - cChange);
+				cardTotal += cCard;
+			} else if (s.payMethod === "Credit") {
+				// Don't count - not paid yet
+			} else {
+				// Card / EFT
+				cardTotal += s.total;
+	}
+		}
+		var expToday = renderExpenses(); cashTotal = Math.round((cashTotal - expToday) * 100) / 100;
+		el("cashupInfo").innerHTML = "Today: Cash Sales R" + cashTotal.toFixed(2) + " <small>(after Expenses R" + expToday.toFixed(2) + ")</small><br>Card / EFT R" + cardTotal.toFixed(2) + "<br><b>Cash that SHOULD be in till: R" + cashTotal.toFixed(2) + "</b>";
+		el("cashupInfo").dataset.expected = cashTotal;
+		el("cashupInfo").dataset.cash = cashTotal;
+		el("cashupInfo").dataset.card = cardTotal;
+		el("cashupInfo").dataset.exp = expToday;
+		el("cashCounted").value = "";
+		el("cashupResult").innerText = "";
+		el("cashupModal").style.display = "flex";
+	}
+
+	function closeCashup() {
+		el("cashupModal").style.display = "none";
+	}
+
+	function doCashup() {
+	  var expected = parseFloat(el("cashupInfo").dataset.expected || 0);
+	  var counted = parseFloat(el("cashCounted").value);
+	  if (isNaN(counted)) { alert("Enter cash counted"); return; }
+	  var diff = Math.round((counted - expected) * 100) / 100;
+	  var msg = "";
+	  if (diff === 0) msg = "PERFECT! Till balances.";
+	  else if (diff > 0) msg = "R" + diff.toFixed(2) + " OVER";
+	  else msg = "R" + Math.abs(diff).toFixed(2) + " SHORT";
+
+	  // Stop double Cash-Up same day by accident
+	  var today = new Date().toLocaleDateString();
+	  for (var i = 0; i < cashups.length; i++) {
+		if (isToday(cashups[i].date)) {
+		  if (!confirm("⚠️ You already did Cash-Up today (" + cashups[i].date + ").\n\n" + cashups[i].result + "\n\nDo ANOTHER Cash-Up anyway?")) return;
+		  break;
+		}
+	  }
+
+	  var record = {
+		date: new Date().toLocaleString(),
+		expected: expected,
+		counted: counted,
+		diff: diff,
+		result: msg,
+		cash: parseFloat(el("cashupInfo").dataset.cash || 0),
+		card: parseFloat(el("cashupInfo").dataset.card || 0),
+		expenses: parseFloat(el("cashupInfo").dataset.exp || 0),
+		cashier: cashier
+	  };
+	  cashups.push(record);
+	  saveAll();
+	  el("cashupResult").innerText = msg + " | Expected R" + expected.toFixed(2) + " | Counted R" + counted.toFixed(2);
+	  if (confirm(msg + "\n\nExpected R" + expected.toFixed(2) + " | Counted R" + counted.toFixed(2) + "\n\nCash-Up SAVED. Print slip now?")) printCashup(record);
+	  closeCashup();
+	  render();
+	}
+
+	// ================= BACKUP =================
+
+	function doBackup() {
+		closeMenu();
+		var data = {
+			products: products,
+			stockHistory: stockHistory,
+			sales: sales,
+			debts: debts,
+			expenses: expenses,
+			settings: shopSettings,
+			cart: cart,
+			cashups: cashups,
+			exported: new Date().toLocaleString()
+		};
+
+		var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+		var a = document.createElement("a");
+		a.href = URL.createObjectURL(blob);
+		a.download = "shop-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+		a.click();
+		alert("Backup downloaded!");
+		localStorage.setItem("pro_last_backup", new Date().toISOString());
+	}
+
+	function doRestore(input) {
+		if (!requireOwner()) return;
+		var file = input.files[0];
+		if (!file) return;
+
+		var reader = new FileReader();
+		reader.onload = function(e) {
+			try {
+				var d = JSON.parse(e.target.result);
+				if (d.stockHistory) stockHistory = d.stockHistory;
+				if (d.products) products = d.products;
+				if (d.sales) sales = d.sales;
+				if (d.debts) debts = d.debts;
+				if (d.expenses) expenses = d.expenses;
+				if (d.settings) shopSettings = d.settings;
+				if (d.cart) cart = d.cart;
+				if (d.cashups) cashups = d.cashups;
+				el("topShopName").innerText = shopSettings.name.toUpperCase();
+				el("loginShopName").innerText = shopSettings.name;
+				input.value = ""; // so you can restore the same file again
+				saveAll();
+				render();
+				alert("Restored!");
+			} catch (err) {
+				alert("Bad backup file");
+			}
+		};
+		reader.readAsText(file);
+	}
+
+	// ================= PRODUCTS =================
+
+	function scanBarcode() {
+		var code = el("scanInput").value.trim();
+		if (!code) return;
+
+		var found = -1;
+		for (var i = 0; i < products.length; i++) {
+			if (String(products[i].barcode) === code) {
+				found = i;
+				break;
+			}
+		}
+
+		el("scanInput").value = "";
+
+		if (found === -1) {
+			alert("Barcode not found: " + code);
+			return;
+		}
+
+		openSellModal(found);
+	}
+
+	function openAddModal() {
+		if (!requireOwner()) return;
+		editIndex = -1;
+		el("modalTitle").innerText = "Add New Product";
+		el("pName").value = "";
+		el("pPrice").value = "";
+		el("pCost").value = "";
+		el("pStock").value = "";
+		el("pStock").disabled = false;
+		el("pBarcode").value = "";
+		el("pReorder").value = 5;
+		el("pExpiry").value = "";
+		el("pCat").value = "Groceries";
+		el("modal").style.display = "flex";
+	}
+
+	function closeModal() {
+		el("modal").style.display = "none";
+	}
+
+	function openEditModal(i) {
+		if (!requireOwner()) return;
+		editIndex = i;
+		var p = products[i];
+		el("modalTitle").innerText = "Edit - " + p.name;
+		el("pName").value = p.name;
+		el("pPrice").value = p.price;
+		el("pCost").value = p.cost || 0;
+		el("pStock").value = p.stock;
+		el("pStock").disabled = true;
+		el("pStock").title = "Use Stock In / Stock Correction to change stock";
+		el("pReorder").value = p.reorder || 5;
+		el("pBarcode").value = p.barcode || "";
+		el("pCat").value = p.cat;
+		el("pExpiry").value = p.expiry || "";
+		el("modal").style.display = "flex";
+	}
+
+	function deleteProduct(i) {
+		if (!requireOwner()) return;
+		if (!confirm("Delete " + products[i].name + "?")) return;
+		// Remove it from cart + fix indexes of everything after it
+		for (var c = cart.length - 1; c >= 0; c--) {
+			if (cart[c].prodIdx === i || cart[c].name === products[i].name) {
+				cart.splice(c, 1);
+			} else if (cart[c].prodIdx > i) {
+				cart[c].prodIdx = cart[c].prodIdx - 1;
+			}
+		}
+		products.splice(i, 1);
+		render();
+		renderCart();
+	}
+
+	function saveProduct() {
+		if (!requireOwner()) return;
+
+		var name = el("pName").value.trim();
+		var price = parseFloat(el("pPrice").value);
+		var cost = parseFloat(el("pCost").value) || 0;
+		var stock = parseInt(el("pStock").value) || 0;
+		var reorder = parseInt(el("pReorder").value) || 5;
+		var barcode = el("pBarcode").value.trim() || ("600" + Math.floor(Math.random() * 90000));
+		var expiry = el("pExpiry") ? el("pExpiry").value : "";
+		var cat = el("pCat").value;
+
+		if (!name) {
+			alert("Enter product name");
+			return;
+		}
+		if (isNaN(price) || price <= 0) {
+			alert("Enter a valid price more than R0");
+			return;
+		}
+		if (cost < 0) {
+			alert("Cost cannot be negative");
+			return;
+		}
+		if (stock < 0) {
+			alert("Stock cannot be negative");
+			return;
+		}
+		if (cost > price) {
+			if (!confirm("⚠️ Cost R" + cost.toFixed(2) + " is MORE than selling price R" + price.toFixed(2) + "\n\nYou will LOSE money on every sale. Save anyway?")) {
+				return;
+			}
+		}
+		// Duplicate barcode check - skip the product we are editing
+		for (var i = 0; i < products.length; i++) {
+			if (i !== editIndex && String(products[i].barcode) === String(barcode)) {
+				alert("Barcode already used by: " + products[i].name + "\nUse a different barcode.");
+				return;
+			}
+		}
+
+		var newProduct = {
+			name: name,
+			cat: cat,
+			price: price,
+			cost: cost,
+			stock: (editIndex === -1 ? stock : products[editIndex].stock),
+			reorder: reorder,
+			barcode: barcode,
+			expiry: expiry
+		};
+
+		if (editIndex === -1) {
+			products.push(newProduct);
+		} else {
+			products[editIndex] = newProduct;
+		}
+
+		closeModal();
+		render();
+	}
+
+	function openStockModal(i) {
+		if (!requireOwner()) return;
+		stockIndex = i;
+		el("stockTitle").innerText = "Stock In - " + products[i].name;
+		el("stockInfo").innerText = "Current: " + products[i].stock;
+		el("stockQty").value = 1;
+		el("stockModal").style.display = "flex";
+	}
+
+	function closeStockModal() {
+		el("stockModal").style.display = "none";
+	}
+
+	function confirmStockIn() {
+		var q = parseInt(el("stockQty").value);
+		var sup = el("stockSupplier") ? el("stockSupplier").value.trim() : "";
+		var supCost = el("stockCost") ? parseFloat(el("stockCost").value) || 0 : 0;
+		if (isNaN(q) || q <= 0) return;
+		var p = products[stockIndex];
+		var before = p.stock;
+		p.stock += q;
+		stockHistory.push({ name: p.name, qty: q, before: before, after: p.stock, cashier: cashier, date: new Date().toLocaleString(), supplier: sup, supplierCost: supCost, type: "Stock In" });
+		saveAll();
+		if (el("stockSupplier")) el("stockSupplier").value = "";
+		if (el("stockCost")) el("stockCost").value = "";
+		closeStockModal();
+		render();
+		alert("Stock In saved.\n\n" + p.name + ": " + before + " → " + p.stock + "\nAdded: " + q);
+	}
+
+	function openCorrectionModal(i) {
+		if (!requireOwner()) return;
+		stockIndex = i;
+		var p = products[i];
+		var newQty = prompt("STOCK CORRECTION - " + p.name + "\n\nCurrent stock: " + p.stock + "\n\nEnter the CORRECT counted stock:");
+		if (newQty === null) return;
+		newQty = parseInt(newQty);
+		if (isNaN(newQty) || newQty < 0) { alert("Enter 0 or more"); return; }
+		if (newQty === p.stock) { alert("No change - stock is already " + p.stock); return; }
+		var reason = prompt("Why? Type one:\nDamaged / Stolen / Recount / Expired / Other\n\nExplain:");
+		if (!reason) { alert("Reason is required for Correction"); return; }
+		var before = p.stock;
+		p.stock = newQty;
+		stockHistory.push({ name: p.name, qty: (newQty - before), before: before, after: p.stock, cashier: cashier, date: new Date().toLocaleString(), type: "Correction", reason: reason });
+		saveAll();
+		render();
+		alert("Correction saved.\n\n" + p.name + ": " + before + " → " + p.stock + "\nReason: " + reason);
+	}
+
+	// ================= SELLING =================
+
+	function openSellModal(i) {
+		sellingIndex = i;
+		var p = products[i];
+		el("sellTitle").innerText = "Add to Cart - " + p.name;
+		el("sellInfo").innerText = "In Stock: " + p.stock + " | Price: R" + p.price + " | Barcode: " + (p.barcode || "-");
+		el("sellQty").value = 1;
+		el("sellError").innerText = "";
+		el("sellModal").style.display = "flex";
+	}
+
+	function closeSellModal() {
+		el("sellModal").style.display = "none";
+	}
+
+	function confirmAddToCart() {
+		var p = products[sellingIndex];
+		var qty = parseInt(el("sellQty").value);
+
+		if (isNaN(qty) || qty <= 0) {
+			el("sellError").innerText = "Enter 1 or more";
+			return;
+		}
+
+		var already = 0;
+		for (var i = 0; i < cart.length; i++) {
+			if (cart[i].prodIdx === sellingIndex) {
+				already = cart[i].qty;
+			}
+		}
+
+		if (qty + already > p.stock) {
+			el("sellError").innerText = "Not enough stock! Only " + p.stock + " left.";
+			return;
+		}
+
+		var found = false;
+		for (var j = 0; j < cart.length; j++) {
+			if (cart[j].prodIdx === sellingIndex) {
+				cart[j].qty += qty;
+				found = true;
+			}
+		}
+
+		if (!found) {
+			cart.push({
+				prodIdx: sellingIndex,
+				name: p.name,
+				price: p.price,
+				cost: p.cost || 0,
+				qty: qty,
+				disc: 0
+			});
+		}
+
+		closeSellModal();
+		render();
+	}
+
+	function openCart() {
+		closeMenu();
+		renderCart();
+		el("cartModal").style.display = "flex";
+	}
+
+	function closeCart() {
+		el("cartModal").style.display = "none";
+	}
+
+	function renderCart() {
+		var html = "";
+
+		for (var i = 0; i < cart.length; i++) {
+			var c = cart[i];
+			if (!c) continue;
+
+			var p = Number(c.price) || 0;
+			var q = Number(c.qty) || 0;
+			var d = Number(c.disc) || 0;
+
+			if (d < 0) d = 0;
+			if (d > 100) d = 100;
+
+			var line = Math.round(p * q * (1 - d / 100) * 100) / 100;
+
+			html += "<div style='background:#f8f8f8;padding:10px;margin-bottom:6px;display:flex;justify-content:space-between'>";
+			html += "<div><b>" + c.name + "</b><br>R" + p + " x " + q + " = <b>R" + line + "</b><br>Disc: <input type='number' min='0' max='100' value='" + d + "' style='width:50px' onchange='updateItemDisc(" + i + ",this.value)'> %</div>";
+			
+			var sellAfterDisc = p * (1 - d / 100);
+			
+			if (Number(c.cost || 0) > 0 && sellAfterDisc < Number(c.cost)) {
+				html += "<div style='color:red;font-weight:bold'>⚠️ LOSS! Sell R" + sellAfterDisc.toFixed(2) + " < Cost R" + Number(c.cost).toFixed(2) + "</div>";
+			} else if (d > 20) {
+				html += "<div style='color:#ff9800;font-weight:bold'>⚠️ High discount " + d + "%</div>";
+			}
+			
+			html += "<div><button class='btn' onclick='changeQty(" + i + ",-1)'>-</button>";
+			html += "<button class='btn' onclick='changeQty(" + i + ",1)'>+</button>";
+			html += "<button class='btn btn-red' onclick='removeFromCart(" + i + ")'>X</button></div></div>";
+		}
+
+		el("cartList").innerHTML = html || "Cart is empty";
+
+		var total = getTotal();
+		var discAmt = getDiscAmt();
+
+		el("cartTotal").innerText = "Total: R" + total.toFixed(2);
+
+		if (discAmt > 0) {
+			el("cartDiscountLine").innerText = "You saved: R" + discAmt.toFixed(2);
+		} else {
+			el("cartDiscountLine").innerText = "";
+		}
+
+		updateChange();
+	}
+
+	function changeQty(i, d) {
+		if(!cart[i]) return;
+		cart[i].qty += d;
+		if (cart[i].qty <= 0) {
+			cart.splice(i, 1);
+		}
+		renderCart();
+		render();
+	}
+
+	function removeFromCart(i) {
+		if(!cart[i]) return;
+		cart.splice(i, 1);
+		renderCart();
+		render();
+	}
+
+	function clearCart() {
+		cart = [];
+		renderCart();
+		render();
+	}
+
+	function updateItemDisc(i, val) {
+		if(!cart[i]) return;
+		var d = parseFloat(val) || 0;
+		if (d < 0) d = 0;
+		if (d > 100) d = 100;
+		cart[i].disc = d;
+
+		// WARNING 1: High discount
+		if (d > 20) {
+			if (!confirm("⚠️ HIGH DISCOUNT!\n\n" + cart[i].name + " - " + d + "% off\n\nThat's a big discount. Are you sure?")) {
+				cart[i].disc = 0;
+			}
+		}
+
+		// WARNING 2: Selling at a LOSS (price after discount < cost)
+		var c = cart[i];
+		var sellPrice = Number(c.price) * (1 - (c.disc || 0) / 100);
+		var cost = Number(c.cost || 0);
+		if (cost > 0 && sellPrice < cost) {
+			alert("🛑 LOSS WARNING!\n\n" + c.name + "\nSell price after discount: R" + sellPrice.toFixed(2) + "\nCost price: R" + cost.toFixed(2) + "\nYou will LOSE R" + (cost - sellPrice).toFixed(2) + " per item!");
+		}
+
+		renderCart();
+	}
+
+	function checkout() {
+		if (cart.length === 0) {
+			el("cartError").innerText = "Cart empty!";
+			return;
+		}
+
+		for (var i = 0; i < cart.length; i++) {
+			var pp = products[cart[i].prodIdx];
+			if (!pp || pp.name !== cart[i].name) {
+				el("cartError").innerText = "Product in cart was deleted (" + cart[i].name + "). Remove it and try again.";
+				return;
+			}
+			if (cart[i].qty > pp.stock) {
+				el("cartError").innerText = "Not enough stock for " + pp.name;
+				return;
+			}
+		}
+
+		var total = getTotal();
+		var method = el("payMethod").value;
+		var paid = parseFloat(el("amountPaid").value);
+		var change = 0;
+		var cust = "";
+		var phone = "";
+		var splitInfo = "";
+		var splitCash = 0;
+		var splitCard = 0;
+
+		// SPLIT LOGIC - Any 2 payments
+		if (method === "Split") {
+			var part1Amt = parseFloat(el("splitCash").value) || 0;
+			var part2Amt = parseFloat(el("splitCard").value) || 0;
+			var type1 = el("splitMethod1") ? el("splitMethod1").value : "Cash";
+			var type2 = el("splitMethod2") ? el("splitMethod2").value : "Card";
+			var splitTotal = part1Amt + part2Amt;
+
+			if (splitTotal < total) {
+				el("cartError").innerText = "Split not enough! Need R" + (total - splitTotal) + " more";
+				return;
+			}
+
+			// Change only if cash was used. Card+Card overpay = no change, just overpaid
+			var hasCash = (type1 === "Cash" || type2 === "Cash");
+			change = hasCash ? Math.round((splitTotal - total) * 100) / 100 : 0;
+			if (!hasCash && splitTotal > total) {
+				el("cartError").innerText = "Overpaid by R" + (splitTotal - total).toFixed(2) + " - reduce one card. Cards can't give change.";
+				return;
+			}
+			paid = splitTotal;
+			splitInfo = type1 + " R" + part1Amt + " + " + type2 + " R" + part2Amt;
+			// For Cash-Up: cash goes to cash, Card+EFT go to card
+			splitCash = 0; splitCard = 0;
+			if (type1 === "Cash") splitCash += part1Amt; else splitCard += part1Amt;
+			if (type2 === "Cash") splitCash += part2Amt; else splitCard += part2Amt;
+		} else if (method === "Credit") {
+			cust = el("creditName").value.trim();
+			phone = el("creditPhone").value.trim();
+			if (!cust) {
+				el("cartError").innerText = "Enter customer name for credit!";
+				return;
+			}
+			paid = 0;
+			change = 0;
+		} else if (method === "Cash") {
+			if (isNaN(paid)) {
+				el("cartError").innerText = "Enter amount paid";
+				return;
+			}
+			if (paid < total) {
+				el("cartError").innerText = "Need R" + (total - paid) + " more";
+				return;
+			}
+			change = Math.round((paid - total) * 100) / 100;
+		} else {
+			paid = total;
+			change = 0;
+		}
+
+		var totalQty = 0;
+		var itemsCopy = [];
+
+		for (var j = 0; j < cart.length; j++) {
+			var p2 = products[cart[j].prodIdx];
+			if(!p2) continue;
+			p2.stock -= cart[j].qty;
+			totalQty += cart[j].qty;
+			itemsCopy.push({
+				prodIdx: cart[j].prodIdx,
+				name: cart[j].name,
+				price: cart[j].price,
+				cost: cart[j].cost || 0,
+				qty: cart[j].qty,
+				disc: cart[j].disc || 0
+			});
+		}
+
+		var discAmt = getDiscAmt();
+
+		sales.push({
+			name: itemsCopy.length + " items",
+			items: itemsCopy,
+			qty: totalQty,
+			total: total,
+			price: total,
+			date: new Date().toLocaleString(),
+			payMethod: method,
+			amountPaid: paid,
+			change: change,
+			cashier: cashier,
+			discount: discAmt,
+			splitInfo:splitInfo,
+			splitCard:splitCard,
+			splitCash:splitCash
+		});
+
+		var saleIdx = sales.length - 1;
+
+		if (method === "Credit") {
+			var itemStr = "";
+			for (var k = 0; k < itemsCopy.length; k++) {
+				itemStr += itemsCopy[k].name + " x" + itemsCopy[k].qty + ", ";
+			}
+			debts.push({
+				saleIdx:saleIdx,
+				customer: cust,
+				phone: phone,
+				total: total,
+				items: itemStr,
+				date: new Date().toLocaleString(),
+				cashier: cashier,
+				paid: false
+			});
+		}
+
+		cart = [];
+		if (el("splitCash")) el("splitCash").value = "";
+		if (el("splitCard")) el("splitCard").value = "";
+		el("amountPaid").value = "";
+		if (el("creditName")) el("creditName").value = "";
+		if (el("creditPhone")) el("creditPhone").value = "";
+
+		closeCart();
+		render();
+		showInvoice(saleIdx);
+	}
+
+	// ================= RENDER =================
+	function render() {
+		checkExpiry();
+		// Auto logo = first letter of shop name
+		var initial = (shopSettings.name || "S").charAt(0).toUpperCase();
+		if (document.getElementById("loginLogo")) document.getElementById("loginLogo").innerText = initial;
+		if (document.getElementById("topLogo")) document.getElementById("topLogo").innerText = initial;
+		//Backup reminder - warn if no backup in 3+ days
+		try {
+		  var lastB = localStorage.getItem("pro_last_backup");
+		  var showB = false;
+		  if (!lastB) showB = true;
+		  else {
+			var days = (Date.now() - new Date(lastB).getTime()) / (1000 * 60 * 60 * 24);
+			if (days >= 3) showB = true;
+		  }
+		  if (showB && isOwner()) {
+			el("backupAlert").style.display = "block";
+			el("backupAlertText").innerText = lastB ? "Last backup: " + new Date(lastB).toLocaleString() + " — backup now so you don't lose sales / stock / cash-ups." : "You have never backed up yet — backup now so you don't lose everything.";
+		  } else if (el("backupAlert")) {
+			el("backupAlert").style.display = "none";
+		  }
+		} catch(e) {}
+
+		var todayStr2 = new Date().toLocaleDateString();
+		var totalSales = 0;
+		for (var i = 0; i < sales.length; i++) {
+		  if (!sales[i].voided && isToday(sales[i].date) && sales[i].payMethod !== "Credit") {
+			totalSales += sales[i].total;
+			}
+		}
+
+		var totalItems = 0;
+		for (var i = 0; i < products.length; i++) {
+			totalItems += products[i].stock;
+		}
+
+		el("totalProd").innerText = products.length;
+
+		if (isOwner()) {
+			el("totalSales").innerText = "R" + totalSales.toFixed(2);
+		}
+
+		var todayStr = new Date().toLocaleDateString();
+		var mySales = 0;
+		var profit = 0;
+
+		for (var i = 0; i < sales.length; i++) {
+			if (!isToday(sales[i].date)) continue;
+			if (sales[i].voided) continue;
+			if (sales[i].cashier === cashier && sales[i].payMethod !== "Credit") {
+			  mySales += sales[i].total;
+			}
+			if (isOwner() && sales[i].items) {
+				for (var k = 0; k < sales[i].items.length; k++) {
+					var it = sales[i].items[k];
+					var realPrice = it.price * (1 - (it.disc || 0) / 100);
+					// FIX: Don't count returned items in profit
+					var sellQty = it.qty - (it.returnedQty || 0);
+					if (sellQty < 0) sellQty = 0;
+					profit += (realPrice - (it.cost || 0)) * sellQty;
+				}
+			}
+		}
+
+		el("cashierSales").innerText = "R" + mySales.toFixed(2);
+
+		if (isOwner()) {
+			el("profitToday").innerText = "R" + Number(profit || 0).toFixed(2);
+			el("profitSub").innerText = "Sales R" + totalSales.toFixed(2) + " - Cost = Profit";
+		}
+
+		el("totalItems").innerText = totalItems;
+		el("cartCount").innerText = cart.length;
+
+		// Low stock
+		var low = [];
+		for (var i = 0; i < products.length; i++) {
+			if (products[i].stock <= (products[i].reorder || 5)) {
+				low.push(products[i]);
+			}
+		}
+
+		el("lowStock").innerText = low.length + " items";
+
+		var lowHtml = "";
+		for (var i = 0; i < low.length; i++) {
+			lowHtml += "<div style='background:white;padding:12px;margin-bottom:6px'>" + low[i].name + " - " + low[i].stock + " left!</div>";
+		}
+		el("lowList").innerHTML = lowHtml || "All stock is good!";
+
+		if (low.length > 0) {
+			el("lowAlert").style.display = "block";
+			var txt = "";
+			for (var i = 0; i < low.length; i++) {
+				txt += low[i].name + " (" + low[i].stock + "), ";
+			}
+			el("lowAlertText").innerText = txt;
+		} else {
+			el("lowAlert").style.display = "none";
+		}
+
+		// Debts
+		var debtTotal = 0;
+		for (var i = 0; i < debts.length; i++) {
+			if (!debts[i].paid) {
+				debtTotal+= (debts[i].total - (debts[i].paidAmount || 0));
+			}
+		}
+
+		if (el("totalDebt")) el("totalDebt").innerText = "R" + Number(debtTotal || 0).toFixed(2);
+		el("debtTotalPage").innerText = "R" + Number(debtTotal || 0).toFixed(2);
+
+		var unpaid = 0;
+		for (var i = 0; i < debts.length; i++) {
+			if (!debts[i].paid) unpaid++;
+		}
+		if (el("debtCount")) el("debtCount").innerText = unpaid + " customers owe you";
+
+		var debtHtml = "";
+		for (var i = 0; i < debts.length; i++) {
+			var d = debts[i];
+			debtHtml += "<div class='debt-card'><div><b>" + d.customer + "</b> - " + d.phone + "<br>" + d.items + "<br><small>" + d.date + "</small></div>";
+			debtHtml += "<div><b>R" + Number(d.total || 0).toFixed(2) + "</b><br><small>Paid: R" + Number(d.paidAmount || 0).toFixed(2) + " | Owes: R" + Number((d.total - (d.paidAmount || 0)) || 0).toFixed(2) + "</small><br>";
+			if (d.paid) {
+				debtHtml += "<span style='color:green'>PAID</span>";
+			} else {
+				debtHtml += "<button class='btn btn-orange btn-small' onclick='payPart(" + i + ")'>Pay Part</button> <button class='btn btn-green' onclick='markPaid(" + i + ")'>Mark Paid</button>";
+				var waPhone = (d.phone || "").replace(/\D/g, "");
+				if (waPhone.startsWith("0")) waPhone = "27" + waPhone.slice(1);
+				var waText = "Hi " + d.customer + ", this is " + shopSettings.name + ". You still owe R" + Number(d.total - (d.paidAmount || 0)).toFixed(2) + " for your account. Please pay when you can. Thank you!";
+				var waLink = "https://wa.me/" + waPhone + "?text=" + encodeURIComponent(waText);
+				debtHtml += "<a href='" + waLink + "' target='_blank'><button class='btn btn-green' style='padding:6px 10px;font-size:12px'>📱 WhatsApp Reminder</button></a> ";
+			}
+			debtHtml += "</div></div>";
+		}
+		el("debtList").innerHTML = debtHtml || "No credit sales.";
+		
+		renderExpenses();
+		renderStockHistory();
+		renderCashups();
+		renderWeek();
+		renderProducts();
+		renderSales();
+		renderReport();
+		saveAll();
+	}
+
+	function renderWeek() {
+		var week = {};
+
+		for (var i = 0; i < sales.length; i++) {
+			var s = sales[i];
+			if (!s.items) continue;
+			if (s.voided) continue;
+			if (s.creditPaymentFor != null) continue;
+			var sd = new Date(s.date).getTime();
+			if (isNaN(sd)) continue;
+			if (Date.now() - sd > 7 * 24 * 60 * 60 * 1000) continue;
+
+			for (var j = 0; j < s.items.length; j++) {
+				var it = s.items[j];
+				if (!week[it.name]) {
+					week[it.name] = { qty: 0, money: 0 };
+				}
+				var sellQtyW = it.qty - (it.returnedQty || 0);
+				week[it.name].qty += sellQtyW;
+				week[it.name].money += Math.round(it.price * sellQtyW *(1-(it.disc || 0) / 100) * 100) / 100;
+			}
+		}
+
+		var names = Object.keys(week);
+		names.sort(function(a, b) {
+			return week[b].money - week[a].money;
+		});
+
+		if (names.length > 0) {
+			if (el("weekTop")) el("weekTop").innerText = names[0];
+			if (el("weekTopSub")) el("weekTopSub").innerText = week[names[0]].qty + " sold - R" + Number(week[names[0]].money || 0).toFixed(2);
+
+			var wh = "";
+			for (var i = 0; i < names.length && i < 5; i++) {
+				wh += "<div style='background:white;padding:10px;margin-bottom:6px'>" + names[i] + " - " + week[names[i]].qty + " sold = R" + Number(week[names[i]].money || 0).toFixed(2) + "</div>";
+			}
+			el("weekList").innerHTML = wh;
+		} else {
+			if (el("weekTop")) el("weekTop").innerText = "-";
+			el("weekList").innerHTML = "No sales this week yet";
+		}
+	}
+
+	function renderProducts() {
+	  var search = el("searchInput").value.toLowerCase();
+	  var fc = el("filterCat").value;
+	  var sb = el("sortBy").value;
+	  var list = [];
+	  for (var i = 0; i < products.length; i++) {
+		var p = products[i];
+		if (search && p.name.toLowerCase().indexOf(search) === -1) continue;
+		if (fc !== "All" && p.cat !== fc) continue;
+		list.push({ idx: i, item: p });
+	  }
+	  list.sort(function(a, b) {
+		if (sb === "priceLow") return a.item.price - b.item.price;
+		if (sb === "priceHigh") return b.item.price - a.item.price;
+		if (sb === "stockLow") return a.item.stock - b.item.stock;
+		return a.item.name.localeCompare(b.item.name);
+	  });
+	  var html = "";
+	  for (var i = 0; i < list.length; i++) {
+		var pp = list[i].item;
+		var oi = list[i].idx;
+		var low = pp.stock <= (pp.reorder || 5) ? " <b style='color:red'>LOW STOCK</b>" : "";
+		html += "<div class='product-card'>";
+		html += "<h3>" + pp.name + "</h3>";
+		html += "<div class='p-row'><span><b>Category</b></span><span>" + pp.cat + "</span></div>";
+		html += "<div class='p-row'><span><b>Barcode</b></span><span>" + (pp.barcode || "-") + "</span></div>";
+		html += "<div class='p-row'><span><b>Price</b></span><span>R" + pp.price + "</span></div>";
+		html += "<div class='p-row'><span><b>Cost</b></span><span>" + (isOwner() ? "R" + (pp.cost || 0) : "***") + "</span></div>";
+		html += "<div class='p-row'><span><b>Stock</b></span><span>" + pp.stock + " <small>(warn at " + (pp.reorder || 5) + ")</small>" + low + "</span></div>";
+		html += "<div class='p-actions'>";
+		html += "<button class='btn btn-green' onclick='openSellModal(" + oi + ")'>ADD TO CART</button>";
+		if (isOwner()) {
+		  html += "<button class='btn btn-orange' onclick='openStockModal(" + oi + ")'>STOCK IN</button>";
+		  html += "<button class='btn btn-yellow' onclick='openCorrectionModal(" + oi + ")'>CORRECTION</button>";
+		  html += "<button class='btn' onclick='openEditModal(" + oi + ")'>EDIT</button>";
+		  html += "<button class='btn btn-red btn-delete' onclick='deleteProduct(" + oi + ")'>DELETE</button>";
+		}
+		html += "</div></div>";
+	  }
+	  el("prodTable").innerHTML = html || "No products";
+	}
+
+
+	function renderSales() {
+		var ss = el("salesSearch").value.toLowerCase();
+		var html = "";
+		var total = 0;
+
+		for (var i = sales.length - 1; i >= 0; i--) {
+			var s = sales[i];
+
+			var hay = s.name.toLowerCase() + " sale #" + (i + 1) + " #" + (i + 1) + " " + (i + 1);
+			if (s.payMethod) hay += " " + s.payMethod.toLowerCase();
+			if (s.cashier) hay += " " + s.cashier.toLowerCase();
+			if (s.items) {
+				for (var k = 0; k < s.items.length; k++) {
+					hay += " " + s.items[k].name.toLowerCase();
+				}
+			}
+			if (ss && hay.indexOf(ss) === -1) continue;
+
+			// Only count what is actually shown, and never count voided
+			if (!s.voided && s.payMethod !== "Credit") total += s.total;
+
+			var sum = "";
+			var returnBtns = "";
+			if (s.items) {
+			  for (var j = 0; j < s.items.length; j++) {
+				var it = s.items[j];
+				var retLabel = it.returned ? " (RETURNED)" : (it.returnedQty ? " (Returned " + it.returnedQty + ")" : "");
+				sum += it.name + " x" + it.qty + retLabel + ", ";
+				// Per-item Return button - uses real i and j, not ${}
+				if (isOwner() && !s.voided && !it.returned) {
+				  returnBtns += "<button class='btn btn-orange' style='padding:4px 8px;font-size:12px;margin:2px' onclick='returnItem(" + i + "," + j + ")'>↩ Return " + it.name + "</button> ";
+				}
+			  }
+			}
+			
+			html += "<div class='product-card'>";
+			html += "<h3>Sale #" + (i + 1) + (s.voided ? " <span style='color:red'>VOIDED</span>" : "") + "</h3>";
+			html += "<div class='p-row'><span><b>Items</b></span><span>" + sum + "</span></div>";
+			html += "<div class='p-row'><span><b>Total</b></span><span>R" + Number(s.total || 0).toFixed(2) + "</span></div>";
+			html += "<div class='p-row'><span><b>Payment</b></span><span>" + (s.payMethod || "Cash") + "</span></div>";
+			html += "<div class='p-row'><span><b>Cashier</b></span><span>" + (s.cashier || "-") + "</span></div>";
+			html += "<div class='p-row'><span><b>Date</b></span><span>" + s.date + "</span></div>";
+			html += "<div class='p-actions'>";
+			html += "<button class='btn' onclick='showInvoice(" + i + ")'>Print Invoice</button>";
+			if (isOwner() && !s.voided) {
+			  html += "<button class='btn btn-red' onclick='voidSale(" + i + ")'>Void</button>";
+			  html += returnBtns;
+			}
+			html += "</div></div>";
+		}
+
+		el("salesTable").innerHTML = html || "No sales yet";
+
+		// Show if it's filtered, so it's not confusing
+		if (ss) {
+			el("salesTotal").innerText = "Filtered Total (" + ss + "): R" + total.toFixed(2);
+		} else {
+			el("salesTotal").innerText = "Total Sales: R" + total.toFixed(2);
+		}
+	}
+
+	function renderReport() {
+		var todayStr = new Date().toLocaleDateString();
+		var fromVal = el("repFrom") ? el("repFrom").value : "";
+		var toVal = el("repTo") ? el("repTo").value : "";
+		var fromDate = fromVal ? new Date(fromVal) : null;
+		var toDate = toVal ? new Date(toVal) : null;
+		if (toDate) toDate.setHours(23,59,59,999); // include whole To day
+		if (fromDate || toDate) {
+			el("reportDate").innerText = "Report: " + (fromVal || "Start") + " to " + (toVal || "Today");
+		} else {
+			el("reportDate").innerText = todayStr + " (Today)";
+		}
+
+		var money = 0;
+		var items = 0;
+		var trans = 0;
+		var profit = 0;
+		var br = {};
+
+		for (var i = 0; i < sales.length; i++) {
+			var s = sales[i];
+			if (!s || s.voided) continue;
+
+    var sDate = new Date(s.date);
+    if (isNaN(sDate.getTime())) {
+    var pp = String(s.date || "").split(/[^0-9]+/);
+    if (pp.length >= 3 && Number(pp[2]) > 31) { sDate = new Date(Number(pp[2]), Number(pp[1]) - 1, Number(pp[0])); }
+    }
+      
+      
+			if (fromDate || toDate) {
+			  if (fromDate && sDate < fromDate) continue;
+			  if (toDate && sDate > toDate) continue;
+			} else {
+			  if (!isToday(s.date)) continue;
+			}
+			if (s.creditPaymentFor != null) {
+			  money += s.total; 
+			  continue; 
+			}
+
+			trans++;
+
+			if (s.payMethod !== "Credit") {
+			  money += s.total;
+			}
+
+			if (s.items) {
+			  for (var j = 0; j < s.items.length; j++) {
+				var it = s.items[j];
+				var realPrice = it.price * (1 - (it.disc || 0) / 100);
+				var sellQty = it.qty - (it.returnedQty || 0);
+				if (sellQty < 0) sellQty = 0;
+				items += sellQty;
+				profit += (realPrice - (it.cost || 0)) * sellQty;
+					if (!br[it.name]) {
+						br[it.name] = { qty: 0, money: 0 };
+					}
+					br[it.name].qty += sellQty;
+					br[it.name].money += Math.round(it.price * sellQty * (1 - (it.disc || 0) / 100 ) * 100) / 100 ;
+				}
+			}
+		}
+
+		el("repMoney").innerText = "R" + money.toFixed(2);
+		el("repItems").innerText = items;
+		el("repTrans").innerText = trans;
+		if (el("repProfit")) el("repProfit").innerText = "R" + Number(profit || 0).toFixed(2);
+
+		var expTodayC = 0;
+		var costToday = 0;
+		for (var ei = 0; ei < expenses.length; ei++) {
+		  if (expenses[ei].date && isToday(expenses[ei].date)) expTodayC += Number(expenses[ei].amount || 0);
+		}
+		for (var si = 0; si < sales.length; si++) {
+		  var ss = sales[si];
+      if (!ss || ss.voided || !ss.date) continue; 
+		  if (fromDate || toDate) { var sd2 = new Date(ss.date); if (fromDate && sd2 < fromDate) continue; if (toDate && sd2 > toDate) continue; } else { if (!isToday(ss.date)) continue; }
+		  if (ss.items) { for (var cj = 0; cj < ss.items.length; cj++) { costToday += (ss.items[cj].cost || 0) * ss.items[cj].qty; } }
+		}
+		var netProfit = profit - expTodayC;
+		if (el("repExpenses")) el("repExpenses").innerText = "R" + expTodayC.toFixed(2);
+		if (el("repCostSub")) el("repCostSub").innerText = "Cost of goods: R" + costToday.toFixed(2);
+		if (el("repNetProfit")) el("repNetProfit").innerText = "R" + netProfit.toFixed(2);
+		if (el("repNetSub")) el("repNetSub").innerText = "R" + profit.toFixed(2) + " gross - R" + expTodayC.toFixed(2) + " expenses";
+
+		var top = "-";
+		var tq = 0;
+		var rows = "";
+
+		for (var n in br) {
+			if (br[n].money > tq) {
+				tq = br[n].money;
+				top = n + " (R" + Number(br[n].money || 0).toFixed(2) + ")";
+			}
+			rows += "<div class='product-card'><h3>" + n + "</h3><div class='p-row'><span><b>Qty Sold</b></span><span>" + br[n].qty + "</span></div><div class='p-row'><span><b>Money</b></span><span>R" + Number(br[n].money || 0).toFixed(2) + "</span></div></div>";
+		}
+
+		el("repTop").innerText = top;
+		el("repTable").innerHTML = rows || "No sales today";
+	}
+
+	function clearReportRange() {
+	  if (el("repFrom")) el("repFrom").value = "";
+	  if (el("repTo")) el("repTo").value = "";
+	  renderReport();
+	}
+
+	function getCashInTill() {
+	  var today = new Date().toLocaleDateString();
+	  var cashTotal = 0;
+	  for (var i = 0; i < sales.length; i++) {
+		var s = sales[i];
+		if (!s || s.voided) continue;
+		if (!s.date || !isToday(s.date)) continue;
+		if (s.creditPaymentFor != null) { if (s.payMethod === "Cash") cashTotal += Number(s.total || 0);
+		else if (s.payMethod === "Split") cashTotal += (Number(s.splitCash || 0) - Number(s.change || 0)); continue; }
+		if (s.payMethod === "Cash") cashTotal += Number(s.total || 0);
+		else if (s.payMethod === "Split") cashTotal += (Number(s.splitCash || 0) - Number(s.change || 0));
+	  }
+	  var expTotal = 0;
+	  for (var j = 0; j < expenses.length; j++) {
+		if (expenses[j] && expenses[j].date && isToday(expenses[j].date)) expTotal += Number(expenses[j].amount || 0);
+	  }
+	  return Math.round((cashTotal - expTotal) * 100) / 100;
+	}
+
+	function addExpense() {
+	  var cashInTill = getCashInTill();
+	  var amt = parseFloat(prompt("CASH OUT / EXPENSE\n\nCash in till right now: R" + cashInTill.toFixed(2) + "\n\nHow much are you taking out?\n\nExample: 150"));
+	  if (!amt || amt <= 0) return;
+	  if (amt > cashInTill) { alert("NOT ENOUGH CASH!\n\nTill has only R" + cashInTill.toFixed(2) + "\nYou tried to take R" + amt.toFixed(2) + "\n\nTake R" + cashInTill.toFixed(2) + " or less."); return; }
+
+	  var cat = prompt("Category - Type ONE number:\n\n1 = Stock\n2 = Transport\n3 = Airtime / Data\n4 = Personal\n5 = Other");
+	  if (!cat) return;
+	  if (cat === "1") cat = "Stock";
+	  else if (cat === "2") cat = "Transport";
+	  else if (cat === "3") cat = "Airtime / Data";
+	  else if (cat === "4") cat = "Personal";
+	  else if (cat === "5") cat = "Other";
+	  else { alert("Type 1, 2, 3, 4 or 5 only."); return; }
+
+	  var reason = prompt("What is this R" + amt.toFixed(2) + " for?\n\nExample: Taxi to town, Bread stock, Airtime");
+	  if (!reason) return;
+
+	  if (!confirm("Cash Out R" + amt.toFixed(2) + "\n\nCategory: " + cat + "\nReason: " + reason + "\nBy: " + cashier + "\n\nConfirm?")) return;
+
+	  expenses.push({ amount: amt, cat: cat, reason: reason, cashier: cashier, date: new Date().toLocaleString() });
+	  saveAll();
+	  render();
+	  alert("Expense saved. Cash in till is now R" + amt.toFixed(2) + " less.");
+	}
+
+	function printExpenses() {
+	  var todayStr = new Date().toLocaleDateString();
+	  var total = 0;
+	  var html = "<h2>" + shopSettings.name + " - EXPENSES</h2><p>Date: " + todayStr + " | Cashier: " + cashier + "</p><hr>";
+	  html += "<table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'><tr><th>Amount</th><th>Category</th><th>Reason</th><th>By</th><th>Time</th></tr>";
+	  for (var i = 0; i < expenses.length; i++) {
+		var e = expenses[i];
+		if (!e || !e.date || !isToday(e.date)) continue;
+		total += Number(e.amount || 0);
+		html += "<tr><td>R" + Number(e.amount || 0).toFixed(2) + "</td><td>" + e.cat + "</td><td>" + e.reason + "</td><td>" + (e.cashier || "") + "</td><td>" + e.date + "</td></tr>";
+	  }
+	  html += "</table><h3>Total Expenses Today: R" + total.toFixed(2) + "</h3><p>Cash left in till: R" + getCashInTill().toFixed(2) + "</p><br><br><p>Signed: ___________________</p>";
+	  var w = window.open("", "_blank");
+	  w.document.write(html);
+	  w.document.close();
+	  w.print();
+	}
+
+	function exportExpensesCSV() {
+	  var csv = "Date,Amount,Category,Reason,Cashier\n";
+	  for (var i = 0; i < expenses.length; i++) {
+		var e = expenses[i];
+		csv += '"' + (e.date || "") + '","' + Number(e.amount || 0).toFixed(2) + '","' + (e.cat || "") + '","' + (e.reason || "").replace(/"/g, "") + '","' + (e.cashier || "") + '"\n';
+	  }
+	  downloadCSV("expenses-" + new Date().toISOString().slice(0, 10) + ".csv", csv);
+	}
+
+	function renderCashups() {
+	  var html = "";
+	  for (var i = cashups.length - 1; i >= 0; i--) {
+		var c = cashups[i];
+		var color = c.diff === 0 ? "green" : "red";
+		html += "<div style='background:white;padding:10px;margin-bottom:6px'>📅 " + c.date + " — <b style='color:" + color + "'>" + c.result + "</b><br><small>Expected R" + c.expected.toFixed(2) + " | Counted R" + c.counted.toFixed(2) + " | Card R" + c.card.toFixed(2) + " | Expenses R" + c.expenses.toFixed(2) + " | By: " + c.cashier + "</small></div>";
+	  }
+	  if (el("cashupList")) el("cashupList").innerHTML = html || "No Cash-Ups yet.";
+	}
+
+	function printCashup(c) {
+	  var html = "<h2>" + shopSettings.name + " - CASH-UP SLIP</h2><p>Date: " + c.date + "<br>Cashier: " + c.cashier + "</p><hr><p>Cash Sales (after Expenses): R" + c.cash.toFixed(2) + "<br>Expenses: R" + c.expenses.toFixed(2) + "<br>Card / EFT: R" + c.card.toFixed(2) + "<br><b>Expected in Till: R" + c.expected.toFixed(2) + "</b><br><b>Counted in Till: R" + c.counted.toFixed(2) + "</b><br><b>Result: " + c.result + "</b></p><br><br><p>Cashier Signed: ___________________</p><p>Owner Signed: ___________________</p>";
+	  var w = window.open("", "_blank");
+	  w.document.write(html);
+	  w.document.close();
+	  w.print();
+	}
+
+	function renderStockHistory() {
+	  var html = "";
+	  for (var i = stockHistory.length - 1; i >= 0; i--) {
+		var h = stockHistory[i];
+		if (h.type === "Correction") {
+		  html += "<div style='background:#fff3cd;padding:10px;margin-bottom:6px'>⚠️ " + h.name + " — CORRECTION <b>" + h.qty + "</b> (" + h.before + " → " + h.after + ")<br><small>Reason: " + (h.reason || "") + " | By: " + h.cashier + " | " + h.date + "</small></div>";
+		} else {
+		  html += "<div style='background:white;padding:10px;margin-bottom:6px'>" + h.name + " — Added <b>" + h.qty + "</b> (" + h.before + " → " + h.after + (h.supplier ? " from " + h.supplier : " stock return ") + ")<br><small>By: " + h.cashier + " | " + h.date + "</small></div>";
+		}
+	  }
+	  if (el("stockHistList")) el("stockHistList").innerHTML = html || "No stock added yet.";
+	}
+
+	function printStockHistory() {
+	  if (!stockHistory.length) { alert("No stock history yet."); return; }
+	  var html = "<h2>" + shopSettings.name + " - STOCK IN HISTORY</h2><p>Date: " + new Date().toLocaleString() + "</p><hr><table border='1' cellpadding='6'><tr><th>Product</th><th>Type</th><th>Added</th><th>Before</th><th>After</th><th>Reason</th><th>By</th><th>Date</th></tr>";
+	  for (var i = 0; i < stockHistory.length; i++) {
+		var h = stockHistory[i];
+		html += "<tr><td>" + h.name + "</td><td>" + (h.type || "Stock In") + "</td><td>" + h.qty + "</td><td>" + h.before + "</td><td>" + h.after + "</td><td>" + (h.reason || "-") + "</td><td>" + h.cashier + "</td><td>" + h.date + "</td></tr>";
+	  }
+	  html += "</table><br><br><p>Signed: ___________________</p>";
+	  var w = window.open("", "_blank");
+	  w.document.write(html);
+	  w.document.close();
+	  w.print();
+	}
+
+	function exportStockHistoryCSV() {
+	  if (!stockHistory.length) { alert("No stock history yet."); return; }
+	  var csv = "Product,Type,Added,Before,After,Reason,By,Date\n";
+	  for (var i = 0; i < stockHistory.length; i++) {
+		var h = stockHistory[i];
+		csv += '"' + h.name + '","' + (h.type || "Stock In") + '",' + h.qty + ',' + h.before + ',' + h.after + ',"' + (h.reason || "-").replace(/"/g, '""') + '","' + h.cashier + '","' + h.date + '"\n'
+	  }
+	  downloadCSV("stock-history-" + new Date().toISOString().slice(0, 10) + ".csv", csv);
+	}
+
+	function renderExpenses() {
+	  var todayStr = new Date().toLocaleDateString();
+	  var total = 0;
+	  var html = "";
+	  for (var i = 0; i < expenses.length; i++) {
+		var e = expenses[i];
+		if (!e || !e.date || !isToday(e.date)) continue;
+		total += Number(e.amount || 0);
+		html += "<div style='background:white;padding:10px;margin-bottom:6px'><b>R" + Number(e.amount || 0).toFixed(2) + "</b> - " + e.cat + " - " + e.reason + "<br><small>" + e.date + " | By: " + (e.cashier || "") + "</small></div>";
+	  }
+	  if (el("expTotalToday")) el("expTotalToday").innerText = "R" + total.toFixed(2);
+	  if (el("expList")) el("expList").innerHTML = html || "No expenses today.";
+	  if (el("repExpenses")) el("repExpenses").innerText = "R" + total.toFixed(2);
+	  return total;
+	}
+
+	function voidSale(i) {
+		if (!requireOwner()) return;
+
+		var pin = prompt("Enter OWNER PIN to void Sale #" + (i + 1));
+		if (pin !== shopSettings.ownerPin) {
+			alert("Wrong PIN - Void cancelled");
+			return;
+		}
+
+		var s = sales[i];
+
+		// FIX: If this is a Credit sale that was already PAID, don't let them void it alone
+		if (s.payMethod === "Credit") {
+			for (var d = 0; d < debts.length; d++) {
+				if (debts[d].saleIdx === i && debts[d].paid && !debts[d].voided) {
+					// Find the payment sale for this debt
+					for (var p = 0; p < sales.length; p++) {
+						if (sales[p].creditPaymentFor === d && !sales[p].voided) {
+							alert("Can't void this Credit sale - it was already PAID.\n\nVoid Sale #" + (p + 1) + " (the Credit Payment) first, then void this one.");
+							return;
+						}
+					}
+				}
+			}
+		}
+
+		// FIX: If this is a Credit Payment, re-open the debt
+		if (s.creditPaymentFor != null) {
+			var dd = debts[s.creditPaymentFor];
+			if (dd) {
+				dd.paid = false;
+				dd.voided = false;
+			}
+		}
+
+		if (!confirm("Void Sale #" + (i + 1) + " - R" + Number(sales[i].total || 0).toFixed(2)+ "? Stock will be returned.")) {
+			return;
+		}
+
+		var s = sales[i];
+
+		if (s.items) {
+			for (var j = 0; j < s.items.length; j++) {
+				if (s.items[j].prodIdx != null && products[s.items[j].prodIdx]) {
+					products[s.items[j].prodIdx].stock += s.items[j].qty;
+				} else {
+					// fallback for OLD sales that don't have prodIdx yet
+					for (var k = 0; k < products.length; k++) {
+						if (products[k].name === s.items[j].name) {
+							products[k].stock += s.items[j].qty;
+						}
+					}
+				}
+			}
+		}
+
+		s.voided = true;
+		s.voidedBy = cashier;
+		s.voidedAt = new Date().toLocaleString();
+
+		// FIX 1: Cancel the debt for this credit sale
+		for (var d = 0; d < debts.length; d++) {
+			if (debts[d].saleIdx === i && !debts[d].paid) {
+				debts[d].paid = true;
+				debts[d].voided = true;
+				debts[d].items = (debts[d].items || "") + " [VOIDED Sale #" + (i + 1) + "]";
+			}
+		}
+
+		saveAll();
+		render();
+		alert("Sale voided + logged. Stock returned.");
+	}
+
+	function markPaid(i) {
+	  var d = debts[i];
+	  if (!d || d.paid) return;
+	  
+	  var alreadyPaid = d.paidAmount || 0;
+	  var remaining = Math.round((d.total - alreadyPaid) * 100) / 100;
+	  
+	  if (d.voided) {
+		alert("This debt was voided - cannot mark as paid.");
+		return;
+	  }
+
+	  var method = prompt("How is " + d.customer + " paying R" + Number(remaining || 0).toFixed(2) + "?\n\nType: Cash, Card, EFT or Split");
+	  if (!method) return;
+	  method = method.trim();
+	  if (method.toLowerCase() === "cash") method = "Cash";
+	  else if (method.toLowerCase() === "card") method = "Card";
+	  else if (method.toLowerCase() === "eft") method = "EFT";
+	  else if (method.toLowerCase() === "split") method = "Split";
+	  else { alert("Type Cash, Card, EFT or Split only."); return; }
+
+	  var splitCash = 0, splitCard = 0, splitInfo = "", change = 0, paid = remaining;
+
+	  if (method === "Split") {
+		// Part 1
+		var type1 = prompt("Split Part 1 - Type Cash, Card or EFT?");
+		if (!type1) return;
+		type1 = type1.trim();
+		if (type1.toLowerCase() === "cash") type1 = "Cash";
+		else if (type1.toLowerCase() === "card") type1 = "Card";
+		else if (type1.toLowerCase() === "eft") type1 = "EFT";
+		else { alert("Type Cash, Card or EFT."); return; }
+		var amt1 = parseFloat(prompt("Split Part 1 - How much " + type1 + "?\n\nTotal owed: R" + remaining.toFixed(2))) || 0;
+
+		// Part 2
+		var type2 = prompt("Split Part 2 - Type Cash, Card or EFT?");
+		if (!type2) return;
+		type2 = type2.trim();
+		if (type2.toLowerCase() === "cash") type2 = "Cash";
+		else if (type2.toLowerCase() === "card") type2 = "Card";
+		else if (type2.toLowerCase() === "eft") type2 = "EFT";
+		else { alert("Type Cash, Card or EFT."); return; }
+		var left = Math.round((remaining - amt1) * 100) / 100;
+		var amt2 = parseFloat(prompt("Split Part 2 - How much " + type2 + "?\n\nTotal owed: R" + remaining.toFixed(2) + "\nPart 1 (" + type1 + "): R" + amt1.toFixed(2) + "\nLEFT TO PAY: R" + left.toFixed(2))) || 0;
+
+		var splitTotal = amt1 + amt2;
+		if (splitTotal < remaining) {
+		  alert("Split not enough! Need R" + (remaining - splitTotal) + " more.");
+		  return;
+		}
+
+		var hasCash = (type1 === "Cash" || type2 === "Cash");
+		change = hasCash ? Math.round((splitTotal - remaining) * 100) / 100 : 0;
+
+		if (!hasCash && splitTotal > remaining) {
+		  alert("Overpaid by R" + (splitTotal - remaining).toFixed(2) + " - reduce one card. Cards can't give change.");
+		  return;
+		}
+
+		paid = splitTotal;
+		splitInfo = type1 + " R" + amt1 + " + " + type2 + " R" + amt2;
+		splitCash = 0; splitCard = 0;
+		if (type1 === "Cash") splitCash += amt1; else splitCard += amt1;
+		if (type2 === "Cash") splitCash += amt2; else splitCard += amt2;
+
+		if (!confirm("Mark " + d.customer + " as PAID by Split?\n\n" + splitInfo + "\nChange: R" + change.toFixed(2))) return;
+	  } else {
+		if (!confirm("Mark " + d.customer + " - R" + Number(remaining || 0).toFixed(2) + " as PAID by " + method + "?")) return;
+	  }
+	  
+	  d.paidAmount = d.total;
+	  d.paid = true;
+
+	  sales.push({
+		name: "Credit Payment - " + d.customer,
+		items: [{ name: "Credit Payment - " + d.customer, price: remaining, cost: remaining, qty: 1, disc: 0 }],
+		qty: 1,
+		total: remaining,
+		price: remaining,
+		date: new Date().toLocaleString(),
+		payMethod: method, // Cash / Card / EFT / Split
+		amountPaid: paid,
+		change: change,
+		cashier: cashier,
+		discount: 0,
+		splitInfo: splitInfo,
+		splitCard: splitCard,
+		splitCash: splitCash,
+		creditPaymentFor: i
+	  });
+
+	  saveAll();
+	  render();
+	  alert("Paid by " + method + "! Counted correctly.");
+	}
+
+	function payPart(i) {
+	  var d = debts[i];
+	  if (!d || d.paid) return;
+	  if (d.voided) { alert("This debt was voided."); return; }
+
+	  var alreadyPaid = d.paidAmount || 0;
+	  var remaining = Math.round((d.total - alreadyPaid) * 100) / 100;
+
+	  var amt = parseFloat(prompt("PARTIAL PAYMENT\n\n" + d.customer + " owes R" + d.total.toFixed(2) + "\nAlready paid: R" + alreadyPaid.toFixed(2) + "\nREMAINING: R" + remaining.toFixed(2) + "\n\nHow much is he paying NOW?"));
+	  if (!amt || amt <= 0) return;
+	  if (amt > remaining) { alert("Can't pay more than remaining R" + remaining.toFixed(2) + ". Use Mark as Paid if he is paying it all."); return; }
+
+	  var method = prompt("How is he paying R" + amt.toFixed(2) + "?\n\nType: Cash, Card, EFT or Split");
+	  if (!method) return;
+	  method = method.trim();
+	  if (method.toLowerCase() === "cash") method = "Cash";
+	  else if (method.toLowerCase() === "card") method = "Card";
+	  else if (method.toLowerCase() === "eft") method = "EFT";
+	  else if (method.toLowerCase() === "split") method = "Split";
+	  else { alert("Type Cash, Card, EFT or Split only."); return; }
+
+	  var splitCash = 0, splitCard = 0, splitInfo = "", change = 0, paid = amt;
+
+	  if (method === "Split") {
+		var type1 = prompt("Split Part 1 - Type Cash, Card or EFT?");
+		if (!type1) return;
+		type1 = type1.trim();
+		if (type1.toLowerCase() === "cash") type1 = "Cash";
+		else if (type1.toLowerCase() === "card") type1 = "Card";
+		else if (type1.toLowerCase() === "eft") type1 = "EFT";
+		else { alert("Type Cash, Card or EFT."); return; }
+		var amt1 = parseFloat(prompt("Split Part 1 - How much " + type1 + "?\n\nPaying now: R" + amt.toFixed(2))) || 0;
+
+		var left = Math.round((amt - amt1) * 100) / 100;
+		var type2 = prompt("Split Part 2 - Type Cash, Card or EFT?");
+		if (!type2) return;
+		type2 = type2.trim();
+		if (type2.toLowerCase() === "cash") type2 = "Cash";
+		else if (type2.toLowerCase() === "card") type2 = "Card";
+		else if (type2.toLowerCase() === "eft") type2 = "EFT";
+		else { alert("Type Cash, Card or EFT."); return; }
+		var amt2 = parseFloat(prompt("Split Part 2 - How much " + type2 + "?\n\nPaying now: R" + amt.toFixed(2) + "\nPart 1 (" + type1 + "): R" + amt1.toFixed(2) + "\nLEFT TO PAY: R" + left.toFixed(2))) || 0;
+
+		var splitTotal = amt1 + amt2;
+		if (splitTotal < amt) { alert("Split not enough! Need R" + (amt - splitTotal).toFixed(2) + " more."); return; }
+		var hasCash = (type1 === "Cash" || type2 === "Cash");
+		change = hasCash ? Math.round((splitTotal - amt) * 100) / 100 : 0;
+		if (!hasCash && splitTotal > amt) { alert("Overpaid by R" + (splitTotal - amt).toFixed(2) + " - Cards can't give change."); return; }
+		paid = splitTotal;
+		splitInfo = type1 + " R" + amt1 + " + " + type2 + " R" + amt2;
+		if (type1 === "Cash") splitCash += amt1; else splitCard += amt1;
+		if (type2 === "Cash") splitCash += amt2; else splitCard += amt2;
+		if (!confirm("Pay R" + amt.toFixed(2) + " by Split?\n\n" + splitInfo + "\nChange: R" + change.toFixed(2))) return;
+	  } else {
+		if (!confirm("Pay R" + amt.toFixed(2) + " by " + method + " for " + d.customer + "?")) return;
+	  }
+
+	  // Update debt
+	  d.paidAmount = Math.round((alreadyPaid + amt) * 100) / 100;
+	  if (d.paidAmount >= d.total - 0.01) { d.paid = true; d.paidAmount = d.total; }
+
+	  sales.push({
+		name: "Credit Payment - " + d.customer,
+		items: [{ name: "Credit Payment - " + d.customer, price: amt, cost: amt, qty: 1, disc: 0 }],
+		qty: 1,
+		total: amt,
+		price: amt,
+		date: new Date().toLocaleString(),
+		payMethod: method,
+		amountPaid: paid,
+		change: change,
+		cashier: cashier,
+		discount: 0,
+		splitInfo: splitInfo,
+		splitCard: splitCard,
+		splitCash: splitCash,
+		creditPaymentFor: i
+	  });
+
+	  saveAll();
+	  render();
+	  alert(d.paid ? "Fully PAID! ✅" : "Part paid. Still owes R" + (d.total - d.paidAmount).toFixed(2));
+	}
+
+	// ================= RECEIPT / PRINT =================
+
+		function showInvoice(saleIndex) {
+		var s = sales[saleIndex];
+		html = "<h2>" + shopSettings.name + "</h2>";
+		html += "<p>" + shopSettings.address + "<br>Tel: " + shopSettings.phone + "<br>Cashier: " + s.cashier + "</p>"
+		html += "<p>Invoice #" + (saleIndex + 1) + " - " + s.date + "</p><hr>";
+
+		var subtotal = 0;
+		var total = 0;
+
+		for (var i = 0; i < s.items.length; i++) {
+			var it = s.items[i];
+			var disc = Number(it.disc || 0) || 0;
+			var fullLine = it.price * it.qty;
+			var lineAfterDisc = Math.round(fullLine * (1 - disc / 100) * 100) / 100;
+
+			subtotal += fullLine;
+			total += lineAfterDisc;
+
+			html += "<p>" + it.name;
+			if (disc > 0) html += " (" + disc + "% off)";
+			html += " x" + it.qty + " - R" + lineAfterDisc.toFixed(2) + "</p>";
+		}
+
+		subtotal = Math.round(subtotal * 100) / 100;
+		total = Math.round(total * 100) / 100;
+		var discountAmt = Math.round((subtotal - total) * 100) / 100;
+
+		// FIX: VAT MUST be on TOTAL after discount, not subtotal
+		var vat = Math.round(total * 15 / 115 * 100) / 100;
+		var exVat = Math.round((total - vat) * 100) / 100;
+
+		html += "<hr><p>Subtotal: R" + subtotal.toFixed(2) + "</p>";
+		html += "<p>Discount: -R" + discountAmt.toFixed(2) + "</p>";
+		html += "<p>Excl VAT: R" + exVat.toFixed(2) + "</p>";
+		html += "<p>VAT 15%: R" + vat.toFixed(2) + "</p>";
+		html += "<h3>Total: R" + total.toFixed(2) + "</h3>";
+
+		//payment / split
+		
+		var paymentText = s.payMethod;
+		if (s.splitInfo) {
+			paymentText += " (" + s.splitInfo + ")";
+		}
+		
+		html += "<p>Payment: " + paymentText + "<br>Paid: R" + Number(s.amountPaid || 0).toFixed(2) + "<br>Change: R" + Number(s.change || 0).toFixed(2) + "</p>";
+		html += "<p>" + shopSettings.thanks + "</p>";
+
+		if (s.voided) {
+			html += "<h2 style='color:red'>*** VOIDED ***</h2><p>Voided by " + s.voidedBy + " on " + s.voidedAt + "</p>";
+		}
+
+		el("invoiceContent").innerHTML = html;
+		el("invoiceModal").style.display = "flex";
+	}
+
+	function closeInvoice() {
+		el("invoiceModal").style.display = "none";
+	}
+
+	function printInvoice() {
+		var content = el("invoiceContent").innerHTML;
+		var iframe = document.createElement("iframe");
+		iframe.style.display = "none";
+		document.body.appendChild(iframe);
+		var doc = iframe.contentWindow.document;
+		doc.open();
+		doc.write("<html><head><title>Receipt</title></head><body style='font-family:Arial;padding:20px;text-align:center'>" + content + "</body></html>");
+		doc.close();
+		iframe.contentWindow.focus();
+		iframe.contentWindow.print();
+		setTimeout(function(){ document.body.removeChild(iframe); }, 500);
+	}
+
+	function printReport() {
+		var todayStr = new Date().toLocaleDateString();
+		var tot = 0; var trans = 0;
+		var cashTot = 0; var cardTot = 0;
+		var profit = 0;
+		var top = {};
+		
+		for (var i = 0; i < sales.length; i++) {
+		  var s = sales[i];
+		  if (!s || s.voided) continue;
+      else {
+        if (!isToday(s.date)) continue;
+      }
+
+			if (s.creditPaymentFor != null) {
+				tot += s.total;
+				if (s.payMethod === "Cash") cashTot += s.total;
+				else if (s.payMethod === "Split") {
+				cashTot += (s.splitCash || 0) - (s.change || 0);
+				cardTot += s.splitCard || 0;
+				}
+				else cardTot += s.total;
+				continue;
+			}
+
+		  // Real sale - count products / profit
+		  trans++;
+		  if (s.items) {
+			for (var k = 0; k < s.items.length; k++) {
+			  var it = s.items[k];
+			  var lineMoney = Math.round(it.price * it.qty * (1 - (it.disc || 0) / 100) * 100) / 100;
+			  if (!top[it.name]) top[it.name] = { qty: 0, money: 0 };
+			  top[it.name].qty += it.qty;
+			  top[it.name].money += lineMoney;
+			  var realPrice = it.price * (1 - (it.disc || 0) / 100);
+			  profit += (realPrice - (it.cost || 0)) * it.qty;
+			}
+		  }
+
+		  // Money only if actually paid now
+		  if (s.payMethod !== "Credit") {
+			tot += s.total;
+			if (s.payMethod === "Cash") cashTot += s.total;
+			else if (s.payMethod === "Split") { cashTot += (s.splitCash || 0) - (s.change || 0); cardTot += s.splitCard || 0; }
+			else cardTot += s.total;
+		  }
+		}
+		var rows = "";
+		for (var n in top) {
+			rows += "<tr><td>" + n + "</td><td>" + top[n].qty + "</td><td>R" + Number(top[n].money || 0).toFixed(2) + "</td></tr>";
+		}
+
+		var html = "<h2>" + shopSettings.name + " - Daily Report</h2>";
+		html += "<p>Date: " + new Date().toLocaleDateString() + "</p>";
+		html += "<h3>Total Sales: R" + Number(tot || 0).toFixed(2) + "</h3>";
+		html += "<h3>Total Transactions: " + trans + "</h3>";
+		html += "<h3>Cash: R" + cashTot.toFixed(2) + " | Card/EFT: R" + cardTot.toFixed(2) + "</h3>";
+		var expPrint = 0;
+		for (var pe = 0; pe < expenses.length; pe++) { if (expenses[pe].date && isToday(expenses[pe].date)) expPrint += Number(expenses[pe].amount || 0); }
+		html += "<h3>Gross Profit: R" + Number(profit || 0).toFixed(2) + "</h3>";
+		html += "<h3>Expenses: R" + expPrint.toFixed(2) + "</h3>";
+		html += "<h3>NET Profit: R" + (profit - expPrint).toFixed(2) + "</h3>";
+		html += "<table border='1' cellpadding='8' cellspacing='0' style='border-collapse:collapse;width:100%'><tr><td><b>Product</b></td><td><b>Qty Sold</b></td><td><b>Money</b></td></tr>" + rows + "</table>";
+
+		var iframe = document.createElement("iframe");
+		iframe.style.display = "none";
+		document.body.appendChild(iframe);
+		var doc = iframe.contentWindow.document;
+		doc.open();
+		doc.write("<html><head><title>Daily Report</title></head><body style='font-family:Arial;padding:20px'>" + html + "</body></html>");
+		doc.close();
+		iframe.contentWindow.focus();
+		iframe.contentWindow.print();
+		setTimeout(function(){ document.body.removeChild(iframe); }, 500);
+	}
+
+
+	// ================= EXPORT / SAVE =================
+
+	function downloadCSV(filename, csv) {
+		var blob = new Blob([csv], { type: "text/csv" });
+		var a = document.createElement("a");
+		a.href = URL.createObjectURL(blob);
+		a.download = filename;
+		a.click();
+	}
+
+	function exportSalesCSV() {
+		if (!requireOwner()) return;
+
+		var csv = "Sale,Items,Total,Payment,Cashier,Paid,Change,Date,Voided\n";
+
+		for (var i = 0; i < sales.length; i++) {
+			var s = sales[i];
+			var it = "";
+			if (s.items) {
+				for (var j = 0; j < s.items.length; j++) {
+					it += s.items[j].name + " x" + s.items[j].qty + "; ";
+				}
+			}
+			csv += "Sale #" + (i + 1) + ',"' + it + '",' + s.total + "," + (s.payMethod || "") + "," + (s.cashier || "") + "," + (s.amountPaid || "") + "," + (s.change || 0) + ',"' + s.date + '",' + (s.voided ? "YES" : "NO") + "\n";
+		}
+
+		downloadCSV("sales-report.csv", csv);
+		alert("Downloaded!");
+	}
+
+	function exportProductsCSV() {
+		if (!requireOwner()) return;
+
+		var csv = "Name,Category,Barcode,Price,Cost,Stock\n";
+
+		for (var i = 0; i < products.length; i++) {
+			var p = products[i];
+			csv += '"' + p.name + '",' + p.cat + "," + (p.barcode || "") + "," + p.price + "," + (p.cost || 0) + "," + p.stock + "\n";
+		}
+
+		downloadCSV("products.csv", csv);
+		alert("Downloaded!");
+	}
+
+	function resetData() {
+	  if (!requireOwner()) return;
+
+	  // 1. Force backup first - don't let them lose real data
+	  if (sales.length > 0 || debts.length > 0) {
+		if (!confirm("⚠️ WARNING: You have " + sales.length + " sales and " + debts.length + " debts saved.\n\nHave you done a BACKUP? Tap Cancel and do Backup first if not.\n\nTap OK to continue with WIPE anyway.")) return;
+	  }
+
+	  // 2. Double confirm - type DELETE
+	  var typed = prompt("FACTORY RESET - This deletes ALL products, sales, debts, cash-ups.\n\nType DELETE to confirm:");
+	  if (!typed || typed.toUpperCase() !== "DELETE") {
+		alert("Cancelled. Nothing deleted.");
+		return;
+	  }
+
+	  // 3. SAVE license before wiping, so owner doesn't get locked out
+	  var savedLicense = localStorage.getItem("pro_license");
+	  var savedLicenseName = localStorage.getItem("pro_license_name");
+
+	  localStorage.clear();
+
+	  // 4. Put license back
+	  if (savedLicense) {
+		localStorage.setItem("pro_license", savedLicense);
+		localStorage.setItem("pro_license_name", savedLicenseName || "");
+	  }
+
+	  // 5. Clear setup so First-Run shows again, but license stays
+	  localStorage.removeItem("pro_setup_done");
+	  localStorage.removeItem("pro_settings");
+
+	  alert("Shop wiped. License kept, so you won't need to enter it again.");
+	  location.reload();
+	}
+	function saveAll() {
+		try {
+			localStorage.setItem("pro_products", JSON.stringify(products));
+			localStorage.setItem("pro_sales", JSON.stringify(sales));
+			localStorage.setItem("pro_cart", JSON.stringify(cart));
+			localStorage.setItem("pro_debts", JSON.stringify(debts));
+			localStorage.setItem("pro_expenses", JSON.stringify(expenses));
+			localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
+			localStorage.setItem("pro_cashier", cashier);
+			localStorage.setItem("pro_role", currentRole);
+			localStorage.setItem("pro_stockHistory", JSON.stringify(stockHistory));
+			localStorage.setItem("pro_cashups", JSON.stringify(cashups));
+		} catch (e) {}
+	}
+
+	setInterval(function(){ 
+		try{ localStorage.setItem("pro_snapshot", 
+			JSON.stringify({products:products, 
+			sales:sales, 
+			debts:debts, 
+			expenses:expenses, 
+			stockHistory:stockHistory, 
+			settings:shopSettings, 
+			savedAt:new Date().toLocaleString()})); 
+		}catch(e){} 
+	},	300000);
+
+	function loadAll() {
+		try {
+			if (localStorage.getItem("pro_products")) products = JSON.parse(localStorage.getItem("pro_products"));
+			if (localStorage.getItem("pro_sales")) sales = JSON.parse(localStorage.getItem("pro_sales"));
+			if (localStorage.getItem("pro_cart")) cart = JSON.parse(localStorage.getItem("pro_cart"));
+			if (localStorage.getItem("pro_debts")) debts = JSON.parse(localStorage.getItem("pro_debts"));
+			if (localStorage.getItem("pro_expenses")) expenses = JSON.parse(localStorage.getItem("pro_expenses"));
+			if (localStorage.getItem("pro_settings")) shopSettings = JSON.parse(localStorage.getItem("pro_settings"));
+			if (localStorage.getItem("pro_cashier")) cashier = localStorage.getItem("pro_cashier");
+			if (localStorage.getItem("pro_role")) currentRole = localStorage.getItem("pro_role");
+			if (localStorage.getItem("pro_stockHistory")) stockHistory = JSON.parse(localStorage.getItem("pro_stockHistory"));
+			if (localStorage.getItem("pro_cashups")) cashups = JSON.parse(localStorage.getItem("pro_cashups"));
+		} catch (e) {}
+
+		if (!shopSettings.ownerPin) {
+			shopSettings.ownerPin = "1234";
+		}
+		if (!shopSettings.cashierPin) {
+			shopSettings.cashierPin = "0000";
+		}
+		if (!shopSettings.name) {
+			shopSettings.name = "SHOP MANAGER";
+		}
+	}
+
+	// ================= START =================
+
+	loadAll();
+	checkFirstRun();
+
+	if (!checkLicense()) {
+	  document.body.innerHTML = "<h2 style='text-align:center;padding:40px'>This copy is not activated.<br>Contact owner for License Key.</h2>";
+	  throw new Error("Not licensed");
+	}
+
+	el("topShopName").innerText = shopSettings.name.toUpperCase();
+	el("loginShopName").innerText = shopSettings.name;
+
+	// Always show login on fresh load
+	currentRole = "";
+	cashier = "Guest";
+	el("loginOverlay").style.display = "flex";
+
+	render();
+
+	var html5QrCode = null;
+	var scanTargetId = "";
+
+	
+function startBarcodeScan(target) {
+  // Save where to put the result (sellBarcode or pBarcode)
+  window._scanTarget = target;
+  document.getElementById('cameraInput').click();
+}
+
+// When photo is taken, try to read barcode
+document.getElementById('cameraInput').addEventListener('change', function(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var img = new Image();
+  img.onload = function() {
+	if ('BarcodeDetector' in window) {
+		var detector = new BarcodeDetector({formats: ['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code','itf','codabar']});      detector.detect(img).then(function(codes) {
+			if (codes.length > 0) {
+			  var code = codes[0].rawValue;
+			  var target = window._scanTarget;
+			  if (target === 'sellBarcode') {
+				if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
+				else { document.getElementById('scanInput').value = code; scanBarcode(); }
+			  } else {
+				document.getElementById('pBarcode').value = code;
+			  }
+			} else {
+			  alert('Could not read barcode from photo. Try again closer, with good light, or type it by hand.');
+			}
+		  }).catch(function() {
+			alert('Camera photo taken, but this phone cannot read barcodes from photos. Please type the barcode by hand.');
+		  });
+		} else {
+		  alert('Photo taken, but this browser cannot read barcodes from photos. Please type the barcode by hand.');
+		}
+		e.target.value = '';
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+function stopBarcodeScan() {
+  if (html5QrCode) {
+    html5QrCode.stop().then(function() {
+      html5QrCode.clear();
+    }).catch(function(){});
+  }
+  document.getElementById("scanModal").style.display = "none";
+}
+
+function findProductByBarcode(code) {
+	  for (var i = 0; i < products.length; i++) {
+		if (String(products[i].barcode) === String(code)) {
+		  openSellModal(i);
+		  return;
+		}
+	  }
+	  alert("Barcode not found: " + code);
+	}
+
+	const topbar2 = document.querySelector(".topbar");
+	const loginBox2 = document.getElementById("loginOverlay");
+
+	function syncTopbar(){
+	  if(!topbar2 || !loginBox2) return;
+	  // Use COMPUTED style - works even when inline style is empty
+	  const showing = getComputedStyle(loginBox2).display !== "none";
+	  if(showing){
+		topbar2.classList.add("hide");
+		// Also hide menu if it's open
+		const m = document.getElementById("dropdownMenu");
+		if(m) m.style.display = "none";
+	  } else {
+		// Only show topbar if we're at top or scrolling up
+		if(window.scrollY < 80) topbar2.classList.remove("hide");
+	  }
+	}
+
+	// 1. Watch login box - fires INSTANTLY when you Lock / Unlock
+	// This is the fix - no more polling, no more scroll needed
+	new MutationObserver(syncTopbar).observe(loginBox2, { attributes: true, attributeFilter: ["style"] });
+
+	// 2. Scroll hide / show for dashboard
+	let lastY = 0;
+	window.addEventListener("scroll", function(){
+	  const showing = getComputedStyle(loginBox2).display !== "none";
+	  if(showing) return; // stay hidden on login
+	  const y = window.scrollY;
+	  if(y > lastY && y > 80) topbar2.classList.add("hide");
+	  else topbar2.classList.remove("hide");
+	  lastY = y;
+	});
+
+	syncTopbar();
+	
+	function checkFirstRun() {
+	  var alreadySetup = localStorage.getItem("pro_setup_done");
+	  if (!alreadySetup) {
+		document.getElementById("loginOverlay").style.display = "none";
+		var shopName = prompt("WELCOME TO SHOP MANAGER PRO\n\nStep 1 of 3: What is your Shop Name?\nExample: Mama D Tuckshop");
+		if (!shopName) { shopName = "MY SHOP"; }
+		var phone = prompt("Step 2 of 3: Shop Phone Number?");
+		if (!phone) { phone = ""; }
+		var ownerPin = prompt("Step 3 of 3: Create OWNER PIN (4 digits)\nKeep this secret!");
+		if (!ownerPin || ownerPin.length !== 4) { ownerPin = "1234"; alert("PIN must be 4 digits. Set to 1234. Change it in Settings."); }
+		var cashierPin = prompt("Create CASHIER PIN (4 digits)\nCashier uses this to sell.");
+		if (!cashierPin || cashierPin.length !== 4) { cashierPin = "0000"; }
+
+		shopSettings.name = shopName;
+		shopSettings.phone = phone || "";
+		shopSettings.address = shopSettings.address || "";
+		shopSettings.ownerPin = ownerPin;
+		shopSettings.cashierPin = cashierPin;
+		shopSettings.thanks = "Please come again!";
+
+		localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
+		localStorage.setItem("pro_setup_done", "yes");
+
+		if (confirm("Do you want to clear demo products (Rice, Bread, etc.) and start with empty shop? (Recommended)")) {
+		  products = [];
+		  sales = [];
+		  debts = [];
+		  expenses = [];
+		  localStorage.setItem("pro_products", JSON.stringify(products));
+		  localStorage.setItem("pro_sales", JSON.stringify([]));
+		  localStorage.setItem("pro_debts", JSON.stringify([]));
+		  localStorage.setItem("pro_expenses", JSON.stringify([]));
+		}
+		alert("Setup Done! Welcome " + shopName + "\nOwner PIN: " + ownerPin + "\nCashier PIN: " + cashierPin);
+		location.reload();
+		return true;
+	  }
+	  return false;
+	}
+	// ===== BLUETOOTH PRINTING VIA RawBT =====
+	function buildReceiptText() {
+	  // Build a plain-text receipt that fits 58mm paper (32 chars wide)
+	  var s = shopSettings.name.toUpperCase() + "\n";
+	  s += (shopSettings.address || "") + "\n";
+	  s += "Tel: " + (shopSettings.phone || "") + "\n";
+	  s += "--------------------------------\n";
+	  s += "Date: " + new Date().toLocaleString() + "\n";
+	  s += "Cashier: " + cashier + "\n";
+	  s += "--------------------------------\n";
+	  // Last sale - cart items
+	  if (cart && cart.length > 0) {
+		cart.forEach(function(item) {
+		  var line = item.name.substring(0, 20);
+		  var qty = "x" + item.qty;
+		  var amt = "R" + (item.price * item.qty).toFixed(2);
+		  s += line + " " + qty + " " + amt + "\n";
+		});
+	  } else if (sales && sales.length > 0) {
+		// If cart is empty, use last sale
+		var last = sales[sales.length - 1];
+		s += "Sale #" + sales.length + "\n";
+		if (last.items) {
+		  last.items.forEach(function(item) {
+			s += item.name.substring(0,20) + " x" + item.qty + " R" + (item.price * item.qty).toFixed(2) + "\n";
+		  });
+		}
+		s += "Total: R" + (last.total || 0).toFixed(2) + "\n";
+	  }
+	  s += "--------------------------------\n";
+	  var total = 0;
+	  if (cart) cart.forEach(function(i){ total += i.price * i.qty; });
+	  s += "TOTAL: R" + total.toFixed(2) + "\n";
+	  s += "--------------------------------\n";
+	  s += (shopSettings.thanks || "Please come again!") + "\n";
+	  s += "\n\n\n"; // Feed paper
+	  return s;
+	}
+
+	function printToBluetooth() {
+	  var text = buildReceiptText();
+	  // Check if RawBT is installed - it registers this intent
+	  var encoded = encodeURIComponent(text);
+	  // Method 1: RawBT intent (works on most Android phones)
+	  // This opens RawBT with the text ready to print
+	  var rawbtUrl = "intent://print?text=" + encoded + "#Intent;scheme=rawbt;package=ru.a402d.rawbt;end";
+	  // Fallback: If RawBT not installed, show text to copy
+	  try {
+		window.location.href = rawbtUrl;
+		setTimeout(function() {
+		  // If still here after 1.5s, RawBT probably not installed
+		  if (confirm("If RawBT did not open, tap OK to copy receipt text and paste into RawBT manually.\n\nInstall RawBT free from Play Store first.")) {
+			// Copy to clipboard
+			var ta = document.createElement("textarea");
+			ta.value = text;
+			document.body.appendChild(ta);
+			ta.select();
+			document.execCommand("copy");
+			document.body.removeChild(ta);
+			alert("Receipt copied! Open RawBT > Paste > Print");
+		  }
+		}, 1500);
+	  } catch(e) {
+		alert("Please install RawBT from Play Store to print to Bluetooth printer.");
+	  }
+	}
+
+	// Alternative: Direct ESC/POS for owners who have printer already paired
+	function printToBluetoothDirect() {
+	  var text = buildReceiptText();
+	  // This uses Web Bluetooth API - only works on Chrome Android
+	  alert("Use the orange Bluetooth button above - it works with RawBT which is more reliable than direct Bluetooth on phones.");
+	}
+
+	// ===== EXPIRY WARNING =====
+	function checkExpiry() {
+	  var today = new Date();
+	  var soon = [];
+	  var expired = [];
+	  for (var i = 0; i < products.length; i++) {
+		var p = products[i];
+		if (!p.expiry) continue;
+		var expDate = new Date(p.expiry);
+		var diffDays = Math.ceil((expDate - today) / (1000*60*60*24));
+		if (diffDays < 0) expired.push(p.name + " (expired " + p.expiry + ")");
+		else if (diffDays <= 3) soon.push(p.name + " (expires in " + diffDays + " day(s) - " + p.expiry + ")");
+	  }
+	  // Show on dashboard if elements exist
+	  var box = document.getElementById("expiryAlert");
+	  if (!box) return;
+	  if (expired.length > 0 || soon.length > 0) {
+		box.style.display = "block";
+		box.innerHTML = "<b>⚠️ EXPIRY WARNING!</b><br>" +
+		  (expired.length ? "EXPIRED: " + expired.join(", ") + "<br>" : "") +
+		  (soon.length ? "EXPIRING SOON: " + soon.join(", ") : "");
+	  } else {
+		box.style.display = "none";
+	  }
+	}
+
+	// ===== RETURNS: Return 1 item from a sale =====
+	function returnItem(saleIndex, itemIndex) {
+	  if (!requireOwner()) return;
+	  var s = sales[saleIndex];
+	  if (!s || s.voided) { alert("Cannot return from voided sale."); return; }
+	  var item = s.items[itemIndex];
+	  if (!item) return;
+	  if (item.returned) { alert("This item already returned."); return; }
+
+	  var pin = prompt("Enter OWNER PIN to return: " + item.name);
+	  if (pin !== shopSettings.ownerPin) { alert("Wrong PIN - Return cancelled"); return; }
+
+	  var qtyToReturn = prompt("How many to return? (Bought: " + item.qty + ")", "1");
+	  qtyToReturn = parseInt(qtyToReturn);
+	  if (!qtyToReturn || qtyToReturn <= 0 || qtyToReturn > item.qty) {
+		alert("Invalid quantity");
+		return;
+	  }
+
+	  // 1. Give stock back
+	  for (var i = 0; i < products.length; i++) {
+		if (products[i].name === item.name) {
+		  products[i].stock += qtyToReturn;
+		  // Log to stock history
+		  stockHistory.push({
+			name: item.name,
+			type: "Return",
+			qty: qtyToReturn,
+			before: products[i].stock - qtyToReturn,
+			after: products[i].stock,
+			reason: "Return from Sale #" + (saleIndex + 1),
+			cashier: cashier,
+			date: new Date().toLocaleString()
+		  });
+		  break;
+		}
+	  }
+
+	  // 2. Mark item as returned / part-returned
+	  if (!item.returnedQty) item.returnedQty = 0;
+	  item.returnedQty += qtyToReturn;
+	  if (item.returnedQty >= item.qty) item.returned = true;
+
+	  // 3. Adjust sale total - refund amount
+	  var realPrice = item.price * (1 - (item.disc || 0) / 100);
+	  var refund = realPrice * qtyToReturn;
+	  s.total = Math.round((s.total - refund) * 100) / 100;
+	  if (!s.refunded) s.refunded = 0;
+	  s.refunded += refund;
+	  if (!s.returnNote) s.returnNote = "";
+	  s.returnNote += qtyToReturn + "x " + item.name + " returned (R" + refund.toFixed(2) + ") on " + new Date().toLocaleString() + "; ";
+
+	  saveAll();
+	  render();
+	  alert("Returned " + qtyToReturn + "x " + item.name + "\nRefund: R" + refund.toFixed(2) + "\nStock added back.\nNew Sale Total: R" + s.total.toFixed(2));
+	}
+
+</script>
+</body>
+</html>
