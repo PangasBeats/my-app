@@ -2447,10 +2447,7 @@ function isToday(dateStr) {
 		html += "<tr><td>R" + Number(e.amount || 0).toFixed(2) + "</td><td>" + e.cat + "</td><td>" + e.reason + "</td><td>" + (e.cashier || "") + "</td><td>" + e.date + "</td></tr>";
 	  }
 	  html += "</table><h3>Total Expenses Today: R" + total.toFixed(2) + "</h3><p>Cash left in till: R" + getCashInTill().toFixed(2) + "</p><br><br><p>Signed: ___________________</p>";
-	  var w = window.open("", "_blank");
-	  w.document.write(html);
-	  w.document.close();
-	  w.print();
+	  apkPrint(html, "Print");
 	}
 
 	function exportExpensesCSV() {
@@ -2474,10 +2471,7 @@ function isToday(dateStr) {
 
 	function printCashup(c) {
 	  var html = "<h2>" + shopSettings.name + " - CASH-UP SLIP</h2><p>Date: " + c.date + "<br>Cashier: " + c.cashier + "</p><hr><p>Cash Sales (after Expenses): R" + c.cash.toFixed(2) + "<br>Expenses: R" + c.expenses.toFixed(2) + "<br>Card / EFT: R" + c.card.toFixed(2) + "<br><b>Expected in Till: R" + c.expected.toFixed(2) + "</b><br><b>Counted in Till: R" + c.counted.toFixed(2) + "</b><br><b>Result: " + c.result + "</b></p><br><br><p>Cashier Signed: ___________________</p><p>Owner Signed: ___________________</p>";
-	  var w = window.open("", "_blank");
-	  w.document.write(html);
-	  w.document.close();
-	  w.print();
+	  apkPrint(html, "Print");
 	}
 
 	function renderStockHistory() {
@@ -2501,10 +2495,7 @@ function isToday(dateStr) {
 		html += "<tr><td>" + h.name + "</td><td>" + (h.type || "Stock In") + "</td><td>" + h.qty + "</td><td>" + h.before + "</td><td>" + h.after + "</td><td>" + (h.reason || "-") + "</td><td>" + h.cashier + "</td><td>" + h.date + "</td></tr>";
 	  }
 	  html += "</table><br><br><p>Signed: ___________________</p>";
-	  var w = window.open("", "_blank");
-	  w.document.write(html);
-	  w.document.close();
-	  w.print();
+	  apkPrint(html, "Print");
 	}
 
 	function exportStockHistoryCSV() {
@@ -2787,7 +2778,54 @@ function isToday(dateStr) {
 	  alert(d.paid ? "Fully PAID! ✅" : "Part paid. Still owes R" + (d.total - d.paidAmount).toFixed(2));
 	}
 
-	// ================= RECEIPT / PRINT =================
+	
+// ===== APK-SAFE PRINT - FIXED FOR CAPACITOR / WEBVIEW =====
+// window.print() and window.open().print() are BLOCKED in Android WebView.
+// This replaces them with 3 working options: 1) RawBT for 58mm receipts 2) Download HTML + open in Chrome to print 3) Share
+function apkPrint(html, title) {
+  title = title || "Print";
+  var full = "<html><head><meta charset='utf-8'><title>"+title+"</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:6px;text-align:left}@media print{body{padding:0}}</style></head><body>" + html + "<hr><p style='font-size:12px;color:#666'>Printed from SHOP MANAGER PRO</p></body></html>";
+  // Option A: If in APK, try to download HTML file - user opens it in Chrome and prints (Chrome CAN print)
+  try {
+    var blob = new Blob([full], {type: "text/html"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = title.replace(/[^a-z0-9]+/gi,"-").toLowerCase() + ".html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  } catch(e) {}
+  // Option B: Also try Share sheet (Android share to Printer / Drive / WhatsApp)
+  try {
+    if (navigator.share) {
+      var file = new File([full], title + ".html", {type: "text/html"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        navigator.share({title: title, files:[file]}).catch(function(){});
+      }
+    }
+  } catch(e) {}
+  alert("PRINT SAVED!\n\n1. A file called '" + title + ".html' just downloaded.\n2. Open it in Chrome (Files > Downloads) and tap Menu > Share / Print.\n\nFor receipts, use the orange Bluetooth button - that prints directly to your 58mm printer.");
+}
+function apkPrintText(text, title) {
+  // For 58mm thermal printers - send plain text to RawBT
+  var encoded = encodeURIComponent(text);
+  var rawbtUrl = "intent://print?text=" + encoded + "#Intent;scheme=rawbt;package=ru.a402d.rawbt;end";
+  try { window.location.href = rawbtUrl; } catch(e) {}
+  setTimeout(function(){
+    if (confirm("If RawBT did not open, tap OK to copy the text and paste it into RawBT manually.")) {
+      var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      alert("Copied! Open RawBT > Paste > Print");
+    }
+  }, 1200);
+}
+function stripHtmlToText(html) {
+  var d = document.createElement("div"); d.innerHTML = html;
+  return d.innerText || d.textContent || "";
+}
+
+// ================= RECEIPT / PRINT =================
 
 		function showInvoice(saleIndex) {
 		var s = sales[saleIndex];
@@ -2849,18 +2887,18 @@ function isToday(dateStr) {
 	}
 
 	function printInvoice() {
-		var content = el("invoiceContent").innerHTML;
-		var iframe = document.createElement("iframe");
-		iframe.style.display = "none";
-		document.body.appendChild(iframe);
-		var doc = iframe.contentWindow.document;
-		doc.open();
-		doc.write("<html><head><title>Receipt</title></head><body style='font-family:Arial;padding:20px;text-align:center'>" + content + "</body></html>");
-		doc.close();
-		iframe.contentWindow.focus();
-		iframe.contentWindow.print();
-		setTimeout(function(){ document.body.removeChild(iframe); }, 500);
-	}
+  var content = el("invoiceContent").innerHTML;
+  var text = stripHtmlToText(content);
+  // Receipts: prefer Bluetooth thermal printer, Reports: prefer A4 print via download
+  if (confirm("Print Receipt?
+
+OK = Bluetooth Printer (58mm)
+Cancel = Save as file to print in Chrome")) {
+    apkPrintText(text, "Receipt");
+  } else {
+    apkPrint(content, "Receipt");
+  }
+}
 
 	function printReport() {
 		var todayStr = new Date().toLocaleDateString();
@@ -2926,16 +2964,7 @@ function isToday(dateStr) {
 		html += "<h3>NET Profit: R" + (profit - expPrint).toFixed(2) + "</h3>";
 		html += "<table border='1' cellpadding='8' cellspacing='0' style='border-collapse:collapse;width:100%'><tr><td><b>Product</b></td><td><b>Qty Sold</b></td><td><b>Money</b></td></tr>" + rows + "</table>";
 
-		var iframe = document.createElement("iframe");
-		iframe.style.display = "none";
-		document.body.appendChild(iframe);
-		var doc = iframe.contentWindow.document;
-		doc.open();
-		doc.write("<html><head><title>Daily Report</title></head><body style='font-family:Arial;padding:20px'>" + html + "</body></html>");
-		doc.close();
-		iframe.contentWindow.focus();
-		iframe.contentWindow.print();
-		setTimeout(function(){ document.body.removeChild(iframe); }, 500);
+		apkPrint(html, "Daily Report");
 	}
 
 
