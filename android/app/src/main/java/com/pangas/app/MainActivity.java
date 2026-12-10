@@ -7,6 +7,10 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -103,6 +107,26 @@ public class MainActivity extends BridgeActivity {
                         }
                     }).start();
                 } catch (Exception e) { toast("Print error: " + e.getMessage()); }
+            });
+        }
+
+        // EXPORTS / BACKUP: Called from HTML downloadCSV() / doBackup()
+        // Writes file to Downloads/PANGAS/ via MediaStore - works in APK, no permission needed on Android 10+
+        @JavascriptInterface
+        public void saveFile(final String filename, final String content) {
+            activity.runOnUiThread(() -> {
+                try {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, filename.endsWith(".json") ? "application/json" : "text/csv");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PANGAS");
+                    Uri uri = activity.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) { toast("Could not save file"); return; }
+                    OutputStream out = activity.getContentResolver().openOutputStream(uri);
+                    out.write(content.getBytes("UTF-8"));
+                    out.close();
+                    toast("Saved: Downloads / PANGAS / " + filename);
+                } catch (Exception e) { toast("Save failed: " + e.getMessage()); }
             });
         }
 

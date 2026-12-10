@@ -1490,11 +1490,23 @@ function isToday(dateStr) {
 			exported: new Date().toLocaleString()
 		};
 
-		var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+		var backupName = "shop-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+		var backupText = JSON.stringify(data, null, 2);
+		// NATIVE JAVA FIRST: WebView Blob download does NOT work in APK
+		try {
+			if (window.AndroidPrint && window.AndroidPrint.saveFile) {
+				window.AndroidPrint.saveFile(backupName, backupText);
+				localStorage.setItem("pro_last_backup", new Date().toISOString());
+				return;
+			}
+		} catch(e) {}
+		var blob = new Blob([backupText], { type: "application/json" });
 		var a = document.createElement("a");
 		a.href = URL.createObjectURL(blob);
-		a.download = "shop-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+		a.download = backupName;
+		document.body.appendChild(a);
 		a.click();
+		setTimeout(function(){ document.body.removeChild(a); }, 500);
 		alert("Backup downloaded!");
 		localStorage.setItem("pro_last_backup", new Date().toISOString());
 	}
@@ -3002,11 +3014,20 @@ function stripHtmlToText(html) {
 	// ================= EXPORT / SAVE =================
 
 	function downloadCSV(filename, csv) {
+		// NATIVE JAVA FIRST: WebView Blob download does NOT work in APK - Java writes to Downloads/PANGAS/
+		try {
+			if (window.AndroidPrint && window.AndroidPrint.saveFile) {
+				window.AndroidPrint.saveFile(filename, csv);
+				return;
+			}
+		} catch(e) {}
 		var blob = new Blob([csv], { type: "text/csv" });
 		var a = document.createElement("a");
 		a.href = URL.createObjectURL(blob);
 		a.download = filename;
+		document.body.appendChild(a);
 		a.click();
+		setTimeout(function(){ document.body.removeChild(a); }, 500);
 	}
 
 	function exportSalesCSV() {
