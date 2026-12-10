@@ -932,13 +932,14 @@ function submitActivation() {
 		cashierPin: ""
 	};
 
-	var products = [
+	// DEMO: only on first install. After Factory Reset, pro_wiped=1 so start EMPTY.
+	var products = (function(){ try{ if(localStorage.getItem("pro_wiped")==="1") return []; }catch(e){} return [
 		{ name: "Rice 10kg", cat: "Groceries", price: 180, cost: 140, stock: 15, barcode: "60010001" },
 		{ name: "Cooking Oil 2L", cat: "Groceries", price: 95, cost: 70, stock: 8, barcode: "60010002" },
 		{ name: "Chicken 1kg", cat: "Meat", price: 75, cost: 55, stock: 3, barcode: "60010003" },
 		{ name: "Bread Loaf", cat: "Bakery", price: 25, cost: 15, stock: 20, barcode: "60010004" },
 		{ name: "Coke 2L", cat: "Drinks", price: 30, cost: 20, stock: 12, barcode: "60010005" }
-	];
+	]; })();
 
 	var sales = [];
 	var cart = [];
@@ -3090,12 +3091,21 @@ function stripHtmlToText(html) {
 		localStorage.setItem("pro_license", savedLicense);
 		localStorage.setItem("pro_license_name", savedLicenseName || "");
 	  }
+	  localStorage.setItem("pro_wiped", "1");
+	  localStorage.setItem("pro_products", "[]");
+	  localStorage.setItem("pro_sales", "[]");
+	  localStorage.setItem("pro_cart", "[]");
+	  localStorage.setItem("pro_debts", "[]");
+	  localStorage.setItem("pro_expenses", "[]");
+	  localStorage.setItem("pro_stockHistory", "[]");
+	  localStorage.setItem("pro_cashups", "[]");
+	  localStorage.removeItem("pro_snapshot");
 
 	  // 5. Clear setup so First-Run shows again, but license stays
 	  localStorage.removeItem("pro_setup_done");
 	  localStorage.removeItem("pro_settings");
 
-	  alert("Shop wiped. License kept, so you won't need to enter it again.");
+	  alert("Shop wiped. All products, sales, debts, expenses + stock history deleted. License kept, demo products will NOT come back.");
 	  location.reload();
 	}
 	function saveAll() {
