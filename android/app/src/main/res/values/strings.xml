@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PANGAS</string>
-    <string name="title_activity_main">PANGAS</string>
+    <string name="app_name">Shop Manager Pro</string>
+    <string name="title_activity_main">Shop Manager Pro</string>
     <string name="package_name">com.pangas.app</string>
     <string name="custom_url_scheme">com.pangas.app</string>
 </resources>
