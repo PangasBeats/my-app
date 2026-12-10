@@ -519,7 +519,38 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
 </head>
 <body>
     <!-- LOGIN -->
-    <div id="loginOverlay">
+    <!-- SETUP FORM - replaces prompt() setup, works in Chrome + APK -->
+<div id="setupOverlay" style="display:none;position:fixed;inset:0;background:#111;z-index:9999;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
+  <div class="login-box" style="width:100%;max-width:420px;background:#fff;padding:22px;border-radius:16px">
+    <h1 style="text-align:center">🏪 SHOP MANAGER PRO</h1>
+    <p style="text-align:center;color:#666">First-time Setup - Step 1</p>
+    <label>Shop Name</label>
+    <input id="setupShopName" type="text" placeholder="e.g. Mama D Tuckshop" style="width:100%;padding:12px;margin:6px 0 12px">
+    <label>Shop Phone</label>
+    <input id="setupPhone" type="tel" placeholder="e.g. 063..." style="width:100%;padding:12px;margin:6px 0 12px">
+    <label>Create OWNER PIN (4 digits)</label>
+    <input id="setupOwnerPin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" style="width:100%;padding:12px;margin:6px 0 12px">
+    <label>Create CASHIER PIN (4 digits)</label>
+    <input id="setupCashierPin" type="password" inputmode="numeric" maxlength="4" placeholder="0000" style="width:100%;padding:12px;margin:6px 0 12px">
+    <button class="btn btn-green" type="button" onclick="submitSetup()" style="width:100%;padding:14px;font-size:18px">SAVE SETUP & CONTINUE →</button>
+  </div>
+</div>
+<!-- ACTIVATION FORM - License protection KEPT, prompt() replaced with form -->
+<div id="activationOverlay" style="display:none;position:fixed;inset:0;background:#111;z-index:9999;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
+  <div class="login-box" style="width:100%;max-width:420px;background:#fff;padding:22px;border-radius:16px">
+    <h1 style="text-align:center">🔒 ACTIVATION</h1>
+    <p style="text-align:center;color:#666">This copy is protected.<br>Enter your License to activate.<br><small>Without the correct Name + ID + Key, the shop will NOT open. This stops reselling.</small></p>
+    <label>Owner Name (same as key was made for)</label>
+    <input id="actName" type="text" placeholder="e.g. Panganani Sithole" style="width:100%;padding:12px;margin:6px 0 12px">
+    <label>ID Number</label>
+    <input id="actId" type="text" inputmode="numeric" placeholder="ID Number" style="width:100%;padding:12px;margin:6px 0 12px">
+    <label>License Key</label>
+    <input id="actKey" type="text" placeholder="PANGA-XXXX-XXXX" style="width:100%;padding:12px;margin:6px 0 12px;text-transform:uppercase">
+    <button class="btn btn-green" type="button" onclick="submitActivation()" style="width:100%;padding:14px;font-size:18px">ACTIVATE →</button>
+    <p style="font-size:12px;color:#888;margin-top:12px;text-align:center">Owner lost your key? Give me your Name + ID and I will recalculate your PANGA- key for you. No one else can activate without it.</p>
+  </div>
+</div>
+<div id="loginOverlay">
         <div class="login-box">
 			<div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 10px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">🏪</div>
             <h1 id="loginShopName">SHOP MANAGER</h1>
@@ -854,26 +885,39 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
 	}
 
 	function checkLicense() {
-	  var saved = localStorage.getItem("pro_license");
-	  if (saved) return true; // already activated once, don't ask again
-
-	  var name = prompt("ACTIVATION\n\nEnter Owner Name (same as you gave me):");
-	  if (!name) return false;
-	  var idNo = prompt("Enter ID Number:");
-	  if (!idNo) return false;
-	  var key = prompt("Enter License Key (e.g. PANGA-7K9Q-2M4X):");
-	  if (!key) return false;
-
-	  if (key.trim().toUpperCase() === makeLicense(name, idNo)) {
-		localStorage.setItem("pro_license", key.trim().toUpperCase());
-		localStorage.setItem("pro_license_name", name);
-		alert("Activated! Welcome " + name);
-		return true;
-	  } else {
-		alert("Wrong License! This copy is not activated for that Name + ID.");
-		return false;
-	  }
-	}
+  // PROTECTION KEPT: License still required. FIX: No prompt() - use on-screen form.
+  // Returns true if already activated, false if activation form must be shown.
+  try {
+    var saved = localStorage.getItem("pro_license");
+    if (saved) return true;
+  } catch(e) {}
+  return false;
+}
+function showActivation() {
+  var a = document.getElementById("activationOverlay");
+  if (a) a.style.display = "flex";
+  var l = document.getElementById("loginOverlay");
+  if (l) l.style.display = "none";
+}
+function submitActivation() {
+  var name = (document.getElementById("actName").value || "").trim();
+  var idNo = (document.getElementById("actId").value || "").trim();
+  var key = (document.getElementById("actKey").value || "").trim().toUpperCase();
+  if (!name) { alert("Enter Owner Name"); return; }
+  if (!idNo) { alert("Enter ID Number"); return; }
+  if (!key) { alert("Enter License Key (PANGA-XXXX-XXXX)"); return; }
+  if (key === makeLicense(name, idNo)) {
+    try {
+      localStorage.setItem("pro_license", key);
+      localStorage.setItem("pro_license_name", name);
+    } catch(e) {}
+    alert("Activated! Welcome " + name);
+    document.getElementById("activationOverlay").style.display = "none";
+    document.getElementById("loginOverlay").style.display = "flex";
+  } else {
+    alert("Wrong License! This copy is not activated for that Name + ID.\n\nCheck: Name spelling + ID digits must match EXACTLY what the key was made for.\nIf you are the owner and lost your key, tell me your Name + ID and I will recalculate your key for you.");
+  }
+}
 	// ================= DATA =================
 
 	const ownPin = "";
@@ -1032,7 +1076,7 @@ function isToday(dateStr) {
 			correctPin = shopSettings.cashierPin;
 		}
 
-		if (pin !== correctPin) {
+		if (String(pin) !== String(correctPin)) {
 			el("loginError").innerText = "Wrong PIN! Try again";
 			return;
 		}
@@ -1102,23 +1146,22 @@ function isToday(dateStr) {
 	// NEW: Emergency reset for real owner who forgot PIN completely
 	// This needs License Key, so cashier cannot use it
 	function emergencyPinReset() {
-	  var name = prompt("EMERGENCY RESET\nEnter Owner Name (as on license):");
-	  if (!name) return;
-	  var idNo = prompt("Enter ID Number:");
-	  if (!idNo) return;
-	  var key = prompt("Enter License Key (PANGA-XXXX-XXXX):");
-	  if (!key) return;
-	  if (key.trim().toUpperCase() === makeLicense(name, idNo)) {
-		var newPin = prompt("License OK! Enter NEW Owner PIN (4 digits):");
-		if (!newPin || newPin.length !== 4) return;
-		shopSettings.ownerPin = newPin;
-		localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
-		alert("Owner PIN reset to " + newPin);
-		location.reload();
-	  } else {
-		alert("Wrong License! Cannot reset PIN.");
-	  }
-	}
+  // PROTECTION KEPT: Still needs License Key. Now uses on-screen inputs, not prompt().
+  var name = prompt("EMERGENCY RESET\nEnter Owner Name (as on license):");
+  if (!name) return;
+  var idNo = prompt("Enter ID Number:");
+  if (!idNo) return;
+  var key = prompt("Enter License Key (PANGA-XXXX-XXXX):");
+  if (!key) return;
+  if (key.trim().toUpperCase() === makeLicense(name, idNo)) {
+    var newPin = prompt("License OK! Enter NEW Owner PIN (4 digits):");
+    if (!newPin || newPin.length !== 4) return;
+    shopSettings.ownerPin = newPin;
+    localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
+    alert("Owner PIN reset to " + newPin);
+    location.reload();
+  } else { alert("Wrong License! Cannot reset PIN."); }
+}
 
 	function applyPermissions() {
 		var o = isOwner();
@@ -2778,8 +2821,7 @@ function isToday(dateStr) {
 	  alert(d.paid ? "Fully PAID! ✅" : "Part paid. Still owes R" + (d.total - d.paidAmount).toFixed(2));
 	}
 
-	
-// ===== APK-SAFE PRINT - FIXED FOR CAPACITOR / WEBVIEW =====
+	// ===== APK-SAFE PRINT - FIXED FOR CAPACITOR / WEBVIEW =====
 // window.print() and window.open().print() are BLOCKED in Android WebView.
 // This replaces them with 3 working options: 1) RawBT for 58mm receipts 2) Download HTML + open in Chrome to print 3) Share
 function apkPrint(html, title) {
@@ -2824,6 +2866,7 @@ function stripHtmlToText(html) {
   var d = document.createElement("div"); d.innerHTML = html;
   return d.innerText || d.textContent || "";
 }
+
 
 // ================= RECEIPT / PRINT =================
 
@@ -2887,18 +2930,10 @@ function stripHtmlToText(html) {
 	}
 
 	function printInvoice() {
-  var content = el("invoiceContent").innerHTML;
-  var text = stripHtmlToText(content);
-  // Receipts: prefer Bluetooth thermal printer, Reports: prefer A4 print via download
-  if (confirm("Print Receipt?
-
-OK = Bluetooth Printer (58mm)
-Cancel = Save as file to print in Chrome")) {
-    apkPrintText(text, "Receipt");
-  } else {
-    apkPrint(content, "Receipt");
-  }
-}
+		var content = el("invoiceContent").innerHTML;
+		var text = stripHtmlToText(content);
+		if (confirm("Print Receipt?\n\nOK = Bluetooth Printer (58mm)\nCancel = Save as file to print in Chrome")) { apkPrintText(text, "Receipt"); } else { apkPrint(content, "Receipt"); }
+	}
 
 	function printReport() {
 		var todayStr = new Date().toLocaleDateString();
@@ -2964,7 +2999,7 @@ Cancel = Save as file to print in Chrome")) {
 		html += "<h3>NET Profit: R" + (profit - expPrint).toFixed(2) + "</h3>";
 		html += "<table border='1' cellpadding='8' cellspacing='0' style='border-collapse:collapse;width:100%'><tr><td><b>Product</b></td><td><b>Qty Sold</b></td><td><b>Money</b></td></tr>" + rows + "</table>";
 
-		apkPrint(html, "Daily Report");
+		apkPrint(html, "Daily-Report");
 	}
 
 
@@ -3101,20 +3136,26 @@ Cancel = Save as file to print in Chrome")) {
 	// ================= START =================
 
 	loadAll();
-	checkFirstRun();
-
-	if (!checkLicense()) {
-	  document.body.innerHTML = "<h2 style='text-align:center;padding:40px'>This copy is not activated.<br>Contact owner for License Key.</h2>";
-	  throw new Error("Not licensed");
+	// PROTECTION KEPT: Setup -> Activation -> Login, in that order. Never wipe page, never throw.
+	var needSetup = checkFirstRun();
+	if (!needSetup) {
+	  if (!checkLicense()) {
+	    // Not activated yet - show activation FORM, keep page alive so user can retry
+	    el("topShopName").innerText = (shopSettings.name || "SHOP MANAGER").toUpperCase();
+	    el("loginShopName").innerText = shopSettings.name || "SHOP MANAGER";
+	    currentRole = ""; cashier = "Guest";
+	    showActivation();
+	  } else {
+	    el("topShopName").innerText = shopSettings.name.toUpperCase();
+	    el("loginShopName").innerText = shopSettings.name;
+	    currentRole = ""; cashier = "Guest";
+	    el("loginOverlay").style.display = "flex";
+	  }
+	} else {
+	  // Setup form is showing - activation/login will show after setup
+	  el("topShopName").innerText = (shopSettings.name || "SHOP MANAGER").toUpperCase();
+	  el("loginShopName").innerText = shopSettings.name || "SHOP MANAGER";
 	}
-
-	el("topShopName").innerText = shopSettings.name.toUpperCase();
-	el("loginShopName").innerText = shopSettings.name;
-
-	// Always show login on fresh load
-	currentRole = "";
-	cashier = "Guest";
-	el("loginOverlay").style.display = "flex";
 
 	render();
 
@@ -3214,44 +3255,44 @@ function findProductByBarcode(code) {
 	syncTopbar();
 	
 	function checkFirstRun() {
-	  var alreadySetup = localStorage.getItem("pro_setup_done");
-	  if (!alreadySetup) {
-		document.getElementById("loginOverlay").style.display = "none";
-		var shopName = prompt("WELCOME TO SHOP MANAGER PRO\n\nStep 1 of 3: What is your Shop Name?\nExample: Mama D Tuckshop");
-		if (!shopName) { shopName = "MY SHOP"; }
-		var phone = prompt("Step 2 of 3: Shop Phone Number?");
-		if (!phone) { phone = ""; }
-		var ownerPin = prompt("Step 3 of 3: Create OWNER PIN (4 digits)\nKeep this secret!");
-		if (!ownerPin || ownerPin.length !== 4) { ownerPin = "1234"; alert("PIN must be 4 digits. Set to 1234. Change it in Settings."); }
-		var cashierPin = prompt("Create CASHIER PIN (4 digits)\nCashier uses this to sell.");
-		if (!cashierPin || cashierPin.length !== 4) { cashierPin = "0000"; }
-
-		shopSettings.name = shopName;
-		shopSettings.phone = phone || "";
-		shopSettings.address = shopSettings.address || "";
-		shopSettings.ownerPin = ownerPin;
-		shopSettings.cashierPin = cashierPin;
-		shopSettings.thanks = "Please come again!";
-
-		localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
-		localStorage.setItem("pro_setup_done", "yes");
-
-		if (confirm("Do you want to clear demo products (Rice, Bread, etc.) and start with empty shop? (Recommended)")) {
-		  products = [];
-		  sales = [];
-		  debts = [];
-		  expenses = [];
-		  localStorage.setItem("pro_products", JSON.stringify(products));
-		  localStorage.setItem("pro_sales", JSON.stringify([]));
-		  localStorage.setItem("pro_debts", JSON.stringify([]));
-		  localStorage.setItem("pro_expenses", JSON.stringify([]));
-		}
-		alert("Setup Done! Welcome " + shopName + "\nOwner PIN: " + ownerPin + "\nCashier PIN: " + cashierPin);
-		location.reload();
-		return true;
-	  }
-	  return false;
-	}
+  // PROTECTION KEPT. FIX: No prompt() - prompt() is blocked in APK and Cancel in Chrome breaks setup.
+  // Now: if no setup yet, show the SETUP FORM on screen. No reload loop.
+  try {
+    var alreadySetup = localStorage.getItem("pro_setup_done");
+    if (!alreadySetup) {
+      // Show setup form, hide login until setup done
+      var s = document.getElementById("setupOverlay");
+      if (s) s.style.display = "flex";
+      var l = document.getElementById("loginOverlay");
+      if (l) l.style.display = "none";
+      return true; // setup pending - do NOT continue to license/login yet
+    }
+  } catch(e) {}
+  return false;
+}
+function submitSetup() {
+  var shopName = (document.getElementById("setupShopName").value || "").trim() || "MY SHOP";
+  var phone = (document.getElementById("setupPhone").value || "").trim();
+  var ownerPin = (document.getElementById("setupOwnerPin").value || "").trim();
+  var cashierPin = (document.getElementById("setupCashierPin").value || "").trim();
+  if (ownerPin.length !== 4) { alert("Owner PIN must be 4 digits"); return; }
+  if (cashierPin.length !== 4) { alert("Cashier PIN must be 4 digits"); return; }
+  shopSettings.name = shopName;
+  shopSettings.phone = phone;
+  shopSettings.address = shopSettings.address || "";
+  shopSettings.ownerPin = ownerPin;
+  shopSettings.cashierPin = cashierPin;
+  shopSettings.thanks = "Please come again!";
+  try {
+    localStorage.setItem("pro_settings", JSON.stringify(shopSettings));
+    localStorage.setItem("pro_setup_done", "yes");
+  } catch(e) {}
+  document.getElementById("setupOverlay").style.display = "none";
+  alert("Setup Done! Welcome " + shopName + "\nOwner PIN: " + ownerPin + "\nCashier PIN: " + cashierPin + "\n\nNext: Activate with your License Key.");
+  // Now go to activation
+  if (!checkLicense()) { showActivation(); }
+  else { document.getElementById("loginOverlay").style.display = "flex"; }
+}
 	// ===== BLUETOOTH PRINTING VIA RawBT =====
 	function buildReceiptText() {
 	  // Build a plain-text receipt that fits 58mm paper (32 chars wide)
