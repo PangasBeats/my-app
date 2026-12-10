@@ -2825,6 +2825,14 @@ function isToday(dateStr) {
 // window.print() and window.open().print() are BLOCKED in Android WebView.
 // This replaces them with 3 working options: 1) RawBT for 58mm receipts 2) Download HTML + open in Chrome to print 3) Share
 function apkPrint(html, title) {
+  // NATIVE JAVA FIRST: Android PrintManager - real system print dialog in APK
+  try {
+    if (window.AndroidPrint && window.AndroidPrint.printHtml) {
+      var fullNative = "<html><head><meta charset='utf-8'><title>"+(title||"Print")+"</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:6px}</style></head><body>" + html + "</body></html>";
+      window.AndroidPrint.printHtml(fullNative);
+      return;
+    }
+  } catch(e) {}
   title = title || "Print";
   var full = "<html><head><meta charset='utf-8'><title>"+title+"</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:6px;text-align:left}@media print{body{padding:0}}</style></head><body>" + html + "<hr><p style='font-size:12px;color:#666'>Printed from SHOP MANAGER PRO</p></body></html>";
   // Option A: If in APK, try to download HTML file - user opens it in Chrome and prints (Chrome CAN print)
@@ -2849,18 +2857,6 @@ function apkPrint(html, title) {
     }
   } catch(e) {}
   alert("PRINT SAVED!\n\n1. A file called '" + title + ".html' just downloaded.\n2. Open it in Chrome (Files > Downloads) and tap Menu > Share / Print.\n\nFor receipts, use the orange Bluetooth button - that prints directly to your 58mm printer.");
-}
-function apkPrintText(text, title) {
-  // For 58mm thermal printers - send plain text to RawBT
-  var encoded = encodeURIComponent(text);
-  var rawbtUrl = "intent://print?text=" + encoded + "#Intent;scheme=rawbt;package=ru.a402d.rawbt;end";
-  try { window.location.href = rawbtUrl; } catch(e) {}
-  setTimeout(function(){
-    if (confirm("If RawBT did not open, tap OK to copy the text and paste it into RawBT manually.")) {
-      var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
-      alert("Copied! Open RawBT > Paste > Print");
-    }
-  }, 1200);
 }
 function stripHtmlToText(html) {
   var d = document.createElement("div"); d.innerHTML = html;
@@ -3332,33 +3328,60 @@ function submitSetup() {
 	  return s;
 	}
 
-	function printToBluetooth() {
-	  var text = buildReceiptText();
-	  // Check if RawBT is installed - it registers this intent
-	  var encoded = encodeURIComponent(text);
-	  // Method 1: RawBT intent (works on most Android phones)
-	  // This opens RawBT with the text ready to print
-	  var rawbtUrl = "intent://print?text=" + encoded + "#Intent;scheme=rawbt;package=ru.a402d.rawbt;end";
-	  // Fallback: If RawBT not installed, show text to copy
-	  try {
-		window.location.href = rawbtUrl;
-		setTimeout(function() {
-		  // If still here after 1.5s, RawBT probably not installed
-		  if (confirm("If RawBT did not open, tap OK to copy receipt text and paste into RawBT manually.\n\nInstall RawBT free from Play Store first.")) {
-			// Copy to clipboard
-			var ta = document.createElement("textarea");
-			ta.value = text;
-			document.body.appendChild(ta);
-			ta.select();
-			document.execCommand("copy");
-			document.body.removeChild(ta);
-			alert("Receipt copied! Open RawBT > Paste > Print");
-		  }
-		}, 1500);
-	  } catch(e) {
-		alert("Please install RawBT from Play Store to print to Bluetooth printer.");
-	  }
-	}
+	function copyReceiptText(text) {
+  try {
+    var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    alert("Receipt copied!\n\nNow: Open RawBT > Paste > Print\n\nIf Paste does not work, type it manually.");
+  } catch(e) { alert("Copy failed. Long-press the receipt to copy it manually."); }
+}
+function openRawBT(text) {
+  // NATIVE JAVA FIRST: If APK has MainActivity.java bridge, use REAL Java Bluetooth - no RawBT needed
+  try {
+    if (window.AndroidPrint && window.AndroidPrint.printText) {
+      window.AndroidPrint.printText(text);
+      return;
+    }
+  } catch(e) {}
+  // Fallback: old RawBT way for Chrome / old APK without bridge
+  // FIX: Old code used only ONE intent + auto-popup after 1.2s that appeared even when RawBT DID open.
+  // New: try 3 ways, NO auto-popup. If none opens, show Copy + Open buttons - you choose.
+  window._lastReceipt = text;
+  var encoded = encodeURIComponent(text);
+  // Way 1: RawBT direct scheme (most reliable on Samsung / Android 12+)
+  try { window.location.href = "rawbt://print?text=" + encoded; } catch(e) {}
+  // Way 2: Android intent with package (fallback after 800ms - only if still on page)
+  setTimeout(function(){
+    // If user is still here, Way 1 did not switch apps - try intent form
+    try {
+      var a = document.createElement("a");
+      a.href = "intent://print?text=" + encoded + "#Intent;scheme=rawbt;package=ru.a402d.rawbt;end";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch(e) {}
+  }, 800);
+  // Way 3: Show manual buttons - NO auto confirm, you tap only if RawBT did NOT open
+  setTimeout(function(){
+    var box = document.getElementById("rawbtFallback");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "rawbtFallback";
+      box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#fff;border:2px solid #ff9800;border-radius:14px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+      document.body.appendChild(box);
+    }
+    box.style.display = "block";
+    box.innerHTML = "<b>🖨️ RawBT did not open?</b><br><small>If RawBT opened, ignore this - tap X.<br>If it did NOT open: 1) Grant RawBT permission (see below) 2) Tap COPY, then Open RawBT.</small><br><br>" +
+      "<button onclick=\"copyReceiptText(window._lastReceipt)\" style=\"padding:12px 16px;background:#4caf50;color:#fff;border:0;border-radius:10px;font-size:16px;width:48%\">📋 COPY RECEIPT</button> " +
+      "<button onclick=\"window.location.href='intent://#Intent;package=ru.a402d.rawbt;end'\" style=\"padding:12px 16px;background:#ff9800;color:#fff;border:0;border-radius:10px;font-size:16px;width:48%\">OPEN RawBT</button><br><br>" +
+      "<button onclick=\"document.getElementById('rawbtFallback').style.display='none'\" style=\"padding:8px 14px;background:#ddd;border:0;border-radius:8px;width:100%\">X Close - RawBT opened OK</button>" +
+      "<p style=\"font-size:12px;color:#666;margin:8px 0 0\">Permission fix: Settings > Apps > RawBT > Permissions > Allow <b>Nearby devices / Bluetooth</b>. Without it Android blocks RawBT from opening.</p>";
+  }, 1600);
+}
+function printToBluetooth() {
+  var text = buildReceiptText();
+  openRawBT(text);
+}
+function apkPrintText(text, title) {
+  openRawBT(text);
+}
 
 	// Alternative: Direct ESC/POS for owners who have printer already paired
 	function printToBluetoothDirect() {
