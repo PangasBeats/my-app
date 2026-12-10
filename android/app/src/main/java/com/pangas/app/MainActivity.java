@@ -130,6 +130,20 @@ public class MainActivity extends BridgeActivity {
             });
         }
 
+        // SHARE: WhatsApp / Gmail / Drive share sheet for Daily Report + Debt Reminders
+        @JavascriptInterface
+        public void shareText(final String subject, final String text) {
+            activity.runOnUiThread(() -> {
+                try {
+                    android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(android.content.Intent.EXTRA_SUBJECT, subject);
+                    send.putExtra(android.content.Intent.EXTRA_TEXT, text);
+                    activity.startActivity(android.content.Intent.createChooser(send, "Share via..."));
+                } catch (Exception e) { toast("Share failed: " + e.getMessage()); }
+            });
+        }
+
         @JavascriptInterface
         public void printHtml(final String html) {
             activity.runOnUiThread(() -> {

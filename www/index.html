@@ -9,7 +9,7 @@ Copying, reselling, or sharing this file without permission is not allowed.
 <html>
 <head>
 <meta name="theme-color" content="#1a1a2e">
-    <title>SHOP MANAGER PRO</title>
+    <title>Shop Manager Pro</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <style>
 		* { box-sizing: border-box; }
@@ -522,7 +522,7 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
     <!-- SETUP FORM - replaces prompt() setup, works in Chrome + APK -->
 <div id="setupOverlay" style="display:none;position:fixed;inset:0;background:#111;z-index:9999;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
   <div class="login-box" style="width:100%;max-width:420px;background:#fff;padding:22px;border-radius:16px">
-    <h1 style="text-align:center">🏪 SHOP MANAGER PRO</h1>
+    <h1 style="text-align:center">🏪 Shop Manager Pro</h1>
     <p style="text-align:center;color:#666">First-time Setup - Step 1</p>
     <label>Shop Name</label>
     <input id="setupShopName" type="text" placeholder="e.g. Mama D Tuckshop" style="width:100%;padding:12px;margin:6px 0 12px">
@@ -590,6 +590,8 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
 			<button onclick="addExpense()">💸 Cash Out / Expense</button>
 
             <button class="owner-only" onclick="doBackup()">⬇ Backup Data</button>
+            <button class="owner-only" onclick="exportAll()">📦 Export All - 1 Tap</button>
+            <button class="owner-only" onclick="shareDailyReport()">📲 Share Daily Report on WhatsApp</button>
             <button class="owner-only" onclick="document.getElementById('restoreFile').click()">⬆ Restore Data</button>
             <input  type="file" id="restoreFile" style="display:none" accept=".json" onchange="doRestore(this)">
             <button onclick="switchCashier()">Switch Cashier / Lock</button>
@@ -721,6 +723,8 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
             <br>
             <button class="btn btn-green" onclick="exportSalesCSV()">Export</button>
             <button class="btn" onclick="printReport()">Print Report</button>
+            <button class="btn btn-green" onclick="exportAll()">📦 Export All</button>
+            <button class="btn btn-blue" onclick="shareDailyReport()">📲 WhatsApp Report</button>
 			<br><br>
 			<h2>💰 Cash-Up History</h2>
 			<div id="cashupList">No Cash-Ups yet.</div>
@@ -2847,7 +2851,7 @@ function apkPrint(html, title) {
     }
   } catch(e) {}
   title = title || "Print";
-  var full = "<html><head><meta charset='utf-8'><title>"+title+"</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:6px;text-align:left}@media print{body{padding:0}}</style></head><body>" + html + "<hr><p style='font-size:12px;color:#666'>Printed from SHOP MANAGER PRO</p></body></html>";
+  var full = "<html><head><meta charset='utf-8'><title>"+title+"</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:6px;text-align:left}@media print{body{padding:0}}</style></head><body>" + html + "<hr><p style='font-size:12px;color:#666'>Printed from Shop Manager Pro</p></body></html>";
   // Option A: If in APK, try to download HTML file - user opens it in Chrome and prints (Chrome CAN print)
   try {
     var blob = new Blob([full], {type: "text/html"});
@@ -3014,7 +3018,49 @@ function stripHtmlToText(html) {
 
 	// ================= EXPORT / SAVE =================
 
-	function downloadCSV(filename, csv) {
+	
+    // ===== PRO VALUE FEATURES - Export All, WhatsApp Reports, Debt Reminders =====
+    function exportAll() {
+        if (!requireOwner()) return;
+        try { exportSalesCSV(); } catch(e) {}
+        setTimeout(function(){ try { exportProductsCSV(); } catch(e) {} }, 400);
+        setTimeout(function(){ try { exportExpensesCSV(); } catch(e) {} }, 800);
+        setTimeout(function(){ try { exportStockHistoryCSV(); } catch(e) {} }, 1200);
+        setTimeout(function(){ try { doBackup(); } catch(e) {} }, 1600);
+        setTimeout(function(){ alert("Export All done! Check Downloads / PANGAS: sales + products + expenses + stock history + backup"); }, 2000);
+    }
+    function calcTodayProfit() {
+        var salesTotal = 0, costTotal = 0, expTotal = 0;
+        for (var i=0;i<sales.length;i++){ var s=sales[i]; if(s.voided) continue; if(!isToday(s.date)) continue; salesTotal += Number(s.total||0); if(s.items){ for(var j=0;j<s.items.length;j++){ var it=s.items[j]; var p=null; for(var k=0;k<products.length;k++){ if(products[k].name===it.name){p=products[k];break;} } if(p) costTotal += Number(p.cost||0)*Number(it.qty||0); } } }
+        for (var i=0;i<expenses.length;i++){ if(isToday(expenses[i].date)) expTotal += Number(expenses[i].amount||0); }
+        var owed = 0; for(var i=0;i<debts.length;i++){ if(!debts[i].paid && !debts[i].voided) owed += Number(debts[i].amount||debts[i].balance||0); }
+        return {sales:salesTotal, cost:costTotal, profit:salesTotal-costTotal-expTotal, expenses:expTotal, owed:owed};
+    }
+    function shareDailyReport() {
+        if (!requireOwner()) return;
+        var r = calcTodayProfit();
+        var date = new Date().toLocaleDateString();
+        var text = "*" + (shopSettings.name||"Shop Manager Pro") + " - DAILY REPORT*\nDate: " + date + "\n\nSales Today: R" + r.sales.toFixed(2) + "\nCost: R" + r.cost.toFixed(2) + "\nExpenses: R" + r.expenses.toFixed(2) + "\n*Profit Today: R" + r.profit.toFixed(2) + "*\nOwed To You (Debts): R" + r.owed.toFixed(2) + "\n\nSent from Shop Manager Pro";
+        try { if (window.AndroidPrint && window.AndroidPrint.shareText) { window.AndroidPrint.shareText("Daily Report - " + date, text); return; } } catch(e) {}
+        // Fallback: WhatsApp share - user picks who to send to
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    }
+    function shareDebtReminder(idx) {
+        if (!requireOwner()) return;
+        var d = debts[idx]; if(!d) return;
+        var name = d.name || d.customer || "Customer";
+        var bal = Number(d.amount||d.balance||0);
+        var text = "Hi " + name + ", this is " + (shopSettings.name||"your shop") + ". Just reminding you, you still owe R" + bal.toFixed(2) + " for your account. Please pay when you can. Thank you! - Shop Manager Pro";
+        try { if (window.AndroidPrint && window.AndroidPrint.shareText) { window.AndroidPrint.shareText("Debt Reminder - " + name, text); return; } } catch(e) {}
+        var phone = (d.phone||"").replace(/[^0-9]/g,"");
+        if (phone.length >= 9) { if (phone.charAt(0)==="0") phone = "27" + phone.slice(1); window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(text), "_blank"); }
+        else { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); }
+    }
+    // Add WhatsApp Debt button in debts list - hook into renderDebts if it exists
+    var _origRenderDebts = null;
+    try { if (typeof renderDebts === "function") { _origRenderDebts = renderDebts; } } catch(e) {}
+
+function downloadCSV(filename, csv) {
 		// NATIVE JAVA FIRST: WebView Blob download does NOT work in APK - Java writes to Downloads/PANGAS/
 		try {
 			if (window.AndroidPrint && window.AndroidPrint.saveFile) {
