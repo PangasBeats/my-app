@@ -852,11 +852,12 @@ th,td{ overflow-wrap:anywhere !important; padding:8px 6px !important; font-size:
     </div></div>
 	
 	<div class="modal" id="scanModal"><div class="modal-box">
-	  <h2>Scan Barcode</h2>
-	  <div id="reader" style="width:100%;"></div>
-	  <p>Point camera at barcode</p>
-	  <button class="btn btn-red" onclick="stopBarcodeScan()">Cancel</button>
-	</div></div>
+          <h2>Scan Barcode</h2>
+          <div id="reader" style="width:100%;"></div>
+          <p id="scanStatus">Point camera at barcode - scanning live...</p>
+          <button class="btn" id="scanSwitchBtn" onclick="switchScanCamera()" style="display:none">🔄 Switch Camera</button>
+          <button class="btn btn-red" onclick="stopBarcodeScan()">Cancel</button>
+        </div></div>
 	
 <script>
 	// --- LICENSE CHECK ---
@@ -3237,47 +3238,104 @@ function downloadCSV(filename, csv) {
 
 	
 function startBarcodeScan(target) {
-  // Save where to put the result (sellBarcode or pBarcode)
   window._scanTarget = target;
-  document.getElementById('cameraInput').click();
+  window._scanDone = false;
+  window._scanCameras = [];
+  window._scanCamIndex = 0;
+  var modal = document.getElementById('scanModal');
+  var status = document.getElementById('scanStatus');
+  if (status) status.innerText = 'Starting camera...';
+  if (modal) modal.style.display = 'flex';
+  if (typeof Html5Qrcode === 'undefined') {
+    if (modal) modal.style.display = 'none';
+    document.getElementById('cameraInput').click();
+    return;
+  }
+  if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
+  html5QrCode = new Html5Qrcode('reader');
+  var onCode = function(code) {
+    if (window._scanDone) return;
+    window._scanDone = true;
+    if (status) status.innerText = 'Found: ' + code;
+    stopBarcodeScan();
+    var tgt = window._scanTarget;
+    if (tgt === 'sellBarcode') {
+      if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
+      else { document.getElementById('scanInput').value = code; scanBarcode(); }
+    } else {
+      document.getElementById('pBarcode').value = code;
+    }
+  };
+  var config = { fps: 10, qrbox: { width: 260, height: 160 }, aspectRatio: 1.0, formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.CODABAR, Html5QrcodeSupportedFormats.QR_CODE], supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA] };
+  var startWith = function(camId) {
+    html5QrCode.start(camId, config, onCode, function(){}).then(function() {
+      if (status) status.innerText = 'Point camera at barcode - scanning live...';
+      var sw = document.getElementById('scanSwitchBtn');
+      if (sw) sw.style.display = (window._scanCameras && window._scanCameras.length > 1) ? '' : 'none';
+    }).catch(function(err) {
+      if (status) status.innerText = 'Camera blocked. Allow camera permission, or type barcode by hand.';
+      alert('Could not start camera. Allow camera permission in Chrome / App settings, or type the barcode by hand.');
+      if (modal) modal.style.display = 'none';
+    });
+  };
+  Html5Qrcode.getCameras().then(function(cams) {
+    window._scanCameras = cams || [];
+    var idx = 0;
+    for (var i = 0; i < window._scanCameras.length; i++) {
+      var lbl = (window._scanCameras[i].label || '').toLowerCase();
+      if (lbl.indexOf('back') !== -1 || lbl.indexOf('rear') !== -1 || lbl.indexOf('environment') !== -1) { idx = i; break; }
+    }
+    if (window._scanForceCamId) { for (var j=0;j<window._scanCameras.length;j++){ if(window._scanCameras[j].id===window._scanForceCamId){ idx=j; break; } } }
+    window._scanCamIndex = idx; window._scanForceCamId = null;
+    if (window._scanCameras.length) startWith(window._scanCameras[idx].id);
+    else startWith({ facingMode: 'environment' });
+  }).catch(function() { startWith({ facingMode: 'environment' }); });
 }
-
-// When photo is taken, try to read barcode
+function switchScanCamera() {
+  if (!window._scanCameras || window._scanCameras.length < 2) return;
+  window._scanCamIndex = (window._scanCamIndex + 1) % window._scanCameras.length;
+  window._scanForceCamId = window._scanCameras[window._scanCamIndex].id;
+  var tgt = window._scanTarget;
+  if (html5QrCode) { var q = html5QrCode; html5QrCode = null; q.stop().then(function(){ try{q.clear();}catch(e){} startBarcodeScan(tgt); }).catch(function(){ startBarcodeScan(tgt); }); }
+  else startBarcodeScan(tgt);
+}
 document.getElementById('cameraInput').addEventListener('change', function(e) {
   var file = e.target.files[0];
   if (!file) return;
   var img = new Image();
   img.onload = function() {
-	if ('BarcodeDetector' in window) {
-		var detector = new BarcodeDetector({formats: ['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code','itf','codabar']});      detector.detect(img).then(function(codes) {
-			if (codes.length > 0) {
-			  var code = codes[0].rawValue;
-			  var target = window._scanTarget;
-			  if (target === 'sellBarcode') {
-				if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
-				else { document.getElementById('scanInput').value = code; scanBarcode(); }
-			  } else {
-				document.getElementById('pBarcode').value = code;
-			  }
-			} else {
-			  alert('Could not read barcode from photo. Try again closer, with good light, or type it by hand.');
-			}
-		  }).catch(function() {
-			alert('Camera photo taken, but this phone cannot read barcodes from photos. Please type the barcode by hand.');
-		  });
-		} else {
-		  alert('Photo taken, but this browser cannot read barcodes from photos. Please type the barcode by hand.');
-		}
-		e.target.value = '';
+        if ('BarcodeDetector' in window) {
+                var detector = new BarcodeDetector({formats: ['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code','itf','codabar']}); detector.detect(img).then(function(codes) {
+                        if (codes.length > 0) {
+                          var code = codes[0].rawValue;
+                          var target = window._scanTarget;
+                          if (target === 'sellBarcode') {
+                                if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
+                                else { document.getElementById('scanInput').value = code; scanBarcode(); }
+                          } else {
+                                document.getElementById('pBarcode').value = code;
+                          }
+                        } else {
+                          alert('Could not read barcode from photo. Try again closer, with good light, or type it by hand.');
+                        }
+                  }).catch(function() {
+                        alert('Camera photo taken, but this phone cannot read barcodes from photos. Please type the barcode by hand.');
+                  });
+                } else {
+                  alert('Photo taken, but this browser cannot read barcodes from photos. Please type the barcode by hand.');
+                }
+                e.target.value = '';
   };
   img.src = URL.createObjectURL(file);
 });
-
 function stopBarcodeScan() {
+  window._scanDone = true;
   if (html5QrCode) {
-    html5QrCode.stop().then(function() {
-      html5QrCode.clear();
-    }).catch(function(){});
+    var q = html5QrCode;
+    html5QrCode = null;
+    q.stop().then(function() { try { q.clear(); } catch(e) {} }).catch(function(){ try { q.clear(); } catch(e) {} });
+  } else {
+    try { document.getElementById('reader').innerHTML = ''; } catch(e) {}
   }
   document.getElementById("scanModal").style.display = "none";
 }

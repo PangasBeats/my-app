@@ -37,6 +37,8 @@ public class MainActivity extends BridgeActivity {
         getBridge().getWebView().addJavascriptInterface(new AndroidPrint(this), "AndroidPrint");
         // Ask for Bluetooth permission on first open - Android 12+ requires this at RUNTIME
         requestBtPermission();
+        // Ask for Camera permission - needed for LIVE barcode scanner
+        requestCameraPermission();
     }
 
     private void requestBtPermission() {
@@ -49,6 +51,12 @@ public class MainActivity extends BridgeActivity {
             if (!need.isEmpty()) {
                 ActivityCompat.requestPermissions(this, need.toArray(new String[0]), REQ_BT);
             }
+        }
+    }
+
+    private void requestCameraPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 1002);
         }
     }
 
