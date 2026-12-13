@@ -3236,12 +3236,81 @@ function downloadCSV(filename, csv) {
 	var html5QrCode = null;
 	var scanTargetId = "";
 
+	// --- PANGAS BARCODE FIX: only real SA retail barcodes, never a guess ---
+	// Real Doom = 6001038358501 (13 digits, valid EAN-13).
+	// Wrong read = 045489358501 (12 digits) -> now rejected outright.
+	function _pangasCleanCode(raw){
+	  if(!raw) return "";
+	  return String(raw).replace(/\D/g,"");
+	}
+	function _pangasEANCheck(code){
+	  // EAN-13 (13 digits) and EAN-8 (8 digits) checksum
+	  if(!/^\d{8}$/.test(code) && !/^\d{13}$/.test(code)) return false;
+	  var len = code.length, sum = 0;
+	  for(var i=0;i<len-1;i++){
+	    var d = parseInt(code[i],10);
+	    // EAN-13: odd pos x1, even pos x3 (from left). EAN-8: odd pos x3, even pos x1
+	    if(len===13) sum += (i%2===0) ? d : d*3;
+	    else sum += (i%2===0) ? d*3 : d;
+	  }
+	  var check = (10 - (sum % 10)) % 10;
+	  return check === parseInt(code[len-1],10);
+	}
+	function _pangasIsValidScan(raw){
+	  var code = _pangasCleanCode(raw);
+	  // ONLY EAN-13 / EAN-8. This kills UPC-A / CODE-128 / ITF misreads like 045489358501
+	  if(code.length!==13 && code.length!==8) return "";
+	  if(!_pangasEANCheck(code)) return "";
+	  return code;
+	}
+	// Require same valid code twice in a row - stops one blurry-frame guess
+	window._scanLastValid = "";
+	window._scanLastTime = 0;
+	window._scanConfirmCount = 0;
+	function _pangasAcceptScan(raw, onAccept){
+	  var code = _pangasIsValidScan(raw);
+	  var status = document.getElementById('scanStatus');
+	  if(!code){
+	    // Invalid / partial read - ignore it, keep scanning. Don't fill the box.
+	    if(status) status.innerText = 'Blurry / partial read - hold steady, straight on, good light...';
+	    window._scanConfirmCount = 0;
+	    window._scanLastValid = "";
+	    return;
+	  }
+	  var now = Date.now();
+	  if(code === window._scanLastValid && (now - window._scanLastTime) < 2500){
+	    window._scanConfirmCount++;
+	  } else {
+	    window._scanConfirmCount = 1;
+	    window._scanLastValid = code;
+	  }
+	  window._scanLastTime = now;
+	  if(window._scanConfirmCount < 2){
+	    if(status) status.innerText = 'Got ' + code + ' - hold still to confirm (1/2)...';
+	    return;
+	  }
+	  // Confirmed twice - accept it
+	  window._scanConfirmCount = 0;
+	  window._scanLastValid = "";
+	  onAccept(code);
+	}
+	function _pangasFillScan(code){
+	  var tgt = window._scanTarget;
+	  if(tgt === 'sellBarcode'){
+	    if(typeof findProductByBarcode === 'function') findProductByBarcode(code);
+	    else { document.getElementById('scanInput').value = code; scanBarcode(); }
+	  } else {
+	    document.getElementById('pBarcode').value = code;
+	  }
+	}
 	
 function startBarcodeScan(target) {
   window._scanTarget = target;
   window._scanDone = false;
   window._scanCameras = [];
   window._scanCamIndex = 0;
+  window._scanLastValid = "";
+  window._scanConfirmCount = 0;
   var modal = document.getElementById('scanModal');
   var status = document.getElementById('scanStatus');
   if (status) status.innerText = 'Starting camera...';
@@ -3253,23 +3322,21 @@ function startBarcodeScan(target) {
   }
   if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
   html5QrCode = new Html5Qrcode('reader');
-  var onCode = function(code) {
+  var onCode = function(rawCode) {
     if (window._scanDone) return;
-    window._scanDone = true;
-    if (status) status.innerText = 'Found: ' + code;
-    stopBarcodeScan();
-    var tgt = window._scanTarget;
-    if (tgt === 'sellBarcode') {
-      if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
-      else { document.getElementById('scanInput').value = code; scanBarcode(); }
-    } else {
-      document.getElementById('pBarcode').value = code;
-    }
+    _pangasAcceptScan(rawCode, function(code){
+      if (window._scanDone) return;
+      window._scanDone = true;
+      if (status) status.innerText = 'Found: ' + code;
+      stopBarcodeScan();
+      _pangasFillScan(code);
+    });
   };
-  var config = { fps: 10, qrbox: { width: 260, height: 160 }, aspectRatio: 1.0, formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.CODABAR, Html5QrcodeSupportedFormats.QR_CODE], supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA] };
+  // FIX: EAN-13 + EAN-8 ONLY, higher fps, wider box for shop barcodes, no QR / CODE-128 / UPC guessing
+  var config = { fps: 15, qrbox: { width: 300, height: 140 }, aspectRatio: 1.0, formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8], supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA], experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
   var startWith = function(camId) {
     html5QrCode.start(camId, config, onCode, function(){}).then(function() {
-      if (status) status.innerText = 'Point camera at barcode - scanning live...';
+      if (status) status.innerText = 'Point camera at barcode - hold steady, straight on...';
       var sw = document.getElementById('scanSwitchBtn');
       if (sw) sw.style.display = (window._scanCameras && window._scanCameras.length > 1) ? '' : 'none';
     }).catch(function(err) {
@@ -3305,15 +3372,14 @@ document.getElementById('cameraInput').addEventListener('change', function(e) {
   var img = new Image();
   img.onload = function() {
         if ('BarcodeDetector' in window) {
-                var detector = new BarcodeDetector({formats: ['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code','itf','codabar']}); detector.detect(img).then(function(codes) {
+                var detector = new BarcodeDetector({formats: ['ean_13','ean_8']}); detector.detect(img).then(function(codes) {
                         if (codes.length > 0) {
-                          var code = codes[0].rawValue;
-                          var target = window._scanTarget;
-                          if (target === 'sellBarcode') {
-                                if (typeof findProductByBarcode === 'function') findProductByBarcode(code);
-                                else { document.getElementById('scanInput').value = code; scanBarcode(); }
+                          var raw = codes[0].rawValue;
+                          var code = _pangasIsValidScan(raw);
+                          if(code){
+                            _pangasFillScan(code);
                           } else {
-                                document.getElementById('pBarcode').value = code;
+                            alert('That photo read as ' + raw + ' - not a valid EAN barcode. Try again closer, straight on, with good light, or type it by hand.');
                           }
                         } else {
                           alert('Could not read barcode from photo. Try again closer, with good light, or type it by hand.');
@@ -3339,6 +3405,7 @@ function stopBarcodeScan() {
   }
   document.getElementById("scanModal").style.display = "none";
 }
+
 
 function findProductByBarcode(code) {
 	  for (var i = 0; i < products.length; i++) {
